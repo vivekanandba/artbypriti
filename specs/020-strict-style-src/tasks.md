@@ -40,3 +40,20 @@
 ## Verify
 
 - [x] **T014** `make check-all` exit 0.
+
+## A regression this change caused, found five weeks later (2026-12-20)
+
+- [x] **T015** **This spec blinded the grid upscaling gate.** Spec 006's check identified card
+  images by the literal text `class=lazyload`. Giving those images a second class (`abp-card__img`)
+  made Hugo's minifier keep the quotes — `class="lazyload abp-card__img"` — so the text stopped
+  matching, and from 2026-11-13 the gate checked **0** images while printing `ok:`. Found during a
+  routine status review by reading the count, not the verdict: it had been 92.
+- [x] **T016** Nothing actually regressed — the card images are still 600 px — but for five weeks
+  nothing would have caught it if they had. The computed-style diff in T007 proved the *layout*
+  unchanged; it could not prove that a *gate* still saw the elements it guards.
+- [x] **T017** Fixed: slots are matched by class **token**, not raw text, and the check now
+  **fails** when cards exist but none matched. Same guard added to the artwork-column check,
+  whose `gallery-single-img` selector could fail the same way. The older tests were written
+  against the one-class markup the site no longer ships, which is why they kept passing; moved
+  onto the real markup. Both failure modes shown red on the real build (narrower cards → 92
+  errors; renamed class → "matched no card image although 92 card(s) exist").
