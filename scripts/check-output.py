@@ -217,7 +217,20 @@ def image_size(path):
 # narrow image really is stretched. The artwork page's figure shrink-wraps (flex column,
 # align-items:center), so its image renders at natural width and can never be upscaled --
 # measured, after an earlier version of this check wrongly assumed a 1000px slot there.
-DISPLAY_SLOTS = (("class=lazyload", 600, "grid card"),)
+DISPLAY_SLOTS = (("abp-card__img", 600, "grid card"),)
+# Matched by CLASS TOKEN, never by raw text. Until 2026-12-20 this was the literal string
+# `class=lazyload`, which only matched while the card image had exactly one class: spec 020 gave
+# it a second, Hugo's minifier then kept the quotes (`class="lazyload abp-card__img"`), and the
+# gate checked ZERO images for five weeks while printing ok. check_no_upscaling now also fails
+# when cards exist but nothing matched, so a future rename is loud, not silent (CON-VER-009).
+CLASS_ATTR_RE = re.compile(r"""\bclass=(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.I)
+
+
+def class_tokens(tag):
+    m = CLASS_ATTR_RE.search(tag)
+    if not m:
+        return set()
+    return set(next(g for g in m.groups() if g is not None).split())
 
 
 def master_widths(content_dir):
@@ -258,7 +271,7 @@ def check_artwork_fills_its_column(built, content_dir="content"):
     15 months (spec 006), which is why this is a gate and not a note.
     """
     masters = master_widths(content_dir)
-    short, too_small, unknown, checked = [], [], [], 0
+    short, too_small, unknown, checked, matched = [], [], [], 0, 0
 
     for dp, _, fns in os.walk(built):
         for fn in fns:
@@ -267,8 +280,9 @@ def check_artwork_fills_its_column(built, content_dir="content"):
             page = os.path.join(dp, fn)
             html = open(page, encoding="utf-8", errors="replace").read()
             for tag in re.findall(r"<img\b[^>]*>", html):
-                if "gallery-single-img" not in tag:
+                if "gallery-single-img" not in class_tokens(tag):
                     continue
+                matched += 1
                 m = re.search(r'data-src=["\']?([^"\'> ]+)', tag)
                 if not m:
                     continue
@@ -309,6 +323,16 @@ def check_artwork_fills_its_column(built, content_dir="content"):
             f"the master as measured, so the master's orientation is not what was assumed: "
             + "; ".join(unknown[:3])
         )
+    # The grid gate went blind for five weeks when its selector stopped matching (see
+    # DISPLAY_SLOTS). Pre-empted here: masters exist, so artwork pages exist, so zero matched
+    # images means the `gallery-single-img` selector broke -- not that every page is fine.
+    built_artworks = [s for s in masters if os.path.isfile(os.path.join(built, s, "index.html"))]
+    if built_artworks and not matched:
+        errors.append(
+            f"the artwork column check matched no artwork image although {len(built_artworks)} "
+            f"artwork page(s) were built -- its selector (class 'gallery-single-img') no longer "
+            f"matches the markup. A check that answers with nothing is not a pass."
+        )
     notes.append(f"{checked} artwork image(s) checked against the {ARTWORK_COLUMN}px column")
 
 
@@ -316,22 +340,26 @@ def check_no_upscaling(built, content_dir="content"):
     """Fail when an image is displayed wider than it is served, and the master could have covered it."""
     masters = master_widths(content_dir)
 
-    stretched, too_small, checked = [], [], 0
+    stretched, too_small, checked, cards, matched = [], [], 0, 0, 0
     for dp, _, fns in os.walk(built):
         for fn in fns:
             if not fn.endswith(".html"):
                 continue
             page = os.path.join(dp, fn)
             html = open(page, encoding="utf-8", errors="replace").read()
+            # An independent count of cards, so "matched nothing" can be told from "no grid".
+            cards += sum(1 for a in re.findall(r"<a\b[^>]*>", html) if "card" in class_tokens(a))
             for tag in re.findall(r"<img\b[^>]*>", html):
                 m = re.search(r'data-src=["\']?([^"\'> ]+)', tag)
                 if not m:
                     continue
-                if "gallery-single-img" in tag:
+                classes = class_tokens(tag)
+                if "gallery-single-img" in classes:
                     continue  # no fixed slot; see DISPLAY_SLOTS
-                slot = next((w for token, w, _ in DISPLAY_SLOTS if token in tag), None)
+                slot = next((w for token, w, _ in DISPLAY_SLOTS if token in classes), None)
                 if slot is None:
                     continue
+                matched += 1
                 served = image_size(os.path.join(built, m.group(1).lstrip("/")))
                 if not served:
                     continue
@@ -349,6 +377,12 @@ def check_no_upscaling(built, content_dir="content"):
         warnings.append(
             f"{len(too_small)} image(s) served below their display size because the master is smaller: "
             + "; ".join(too_small[:3])
+        )
+    if cards and not matched:
+        errors.append(
+            f"the grid upscaling check matched no card image although {cards} card(s) exist -- "
+            f"its selector no longer matches the markup (expected class "
+            f"{DISPLAY_SLOTS[0][0]!r}). A check that answers with nothing is not a pass."
         )
     notes.append(f"{checked} displayed images checked against their slot width")
 

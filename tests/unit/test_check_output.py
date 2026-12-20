@@ -186,17 +186,21 @@ class TestInternalLinks:
 
 
 class TestNoUpscaling:
+    """Moved onto the shipped card markup on 2026-12-20: these used `<img class=lazyload>`,
+    the one-class form the site stopped emitting in spec 020, so they kept passing while the
+    real gate checked nothing."""
+
     def test_grid_image_narrower_than_its_slot_is_an_error(self, co, site, content):
         content("olive", image="painting.jpg")           # master 800px wide
         site.add_variant("olive/p_hu_1.jpg", 434)
-        site.add_page("index.html", '<img class=lazyload data-src=/olive/p_hu_1.jpg>')
+        site.add_page("index.html", CARD.format(slug="olive"))
         co.check_no_upscaling(str(site.root), str(content.root))
         assert any("upscaled by the browser" in e for e in co.errors)
 
     def test_grid_image_at_slot_width_passes(self, co, site, content):
         content("olive", image="painting.jpg")
         site.add_variant("olive/p_hu_1.jpg", 600)
-        site.add_page("index.html", '<img class=lazyload data-src=/olive/p_hu_1.jpg>')
+        site.add_page("index.html", CARD.format(slug="olive"))
         co.check_no_upscaling(str(site.root), str(content.root))
         assert co.errors == []
 
@@ -205,7 +209,7 @@ class TestNoUpscaling:
         d = content("tiny", image=None)
         (d / "tiny.jpg").write_bytes(jpeg_bytes(300, 400))
         site.add_variant("tiny/t_hu_1.jpg", 300)
-        site.add_page("index.html", '<img class=lazyload data-src=/tiny/t_hu_1.jpg>')
+        site.add_page("index.html", CARD.format(slug="tiny").replace("p_hu_1", "t_hu_1"))
         co.check_no_upscaling(str(site.root), str(content.root))
         assert co.errors == []
         assert any("master is smaller" in w for w in co.warnings)
@@ -222,6 +226,49 @@ class TestNoUpscaling:
     def test_images_without_data_src_are_skipped(self, co, site, content):
         content("olive")
         site.add_page("index.html", '<img class=lazyload src=/x.jpg>')
+        co.check_no_upscaling(str(site.root), str(content.root))
+        assert co.errors == []
+
+
+CARD = ('<a class="card abp-card" href=/{slug}/><figure class=abp-card__figure>'
+        '<img class="lazyload abp-card__img" width=600 height=800 data-src=/{slug}/p_hu_1.jpg>'
+        '</figure></a>')
+
+
+class TestNoUpscalingOnTheRealMarkup:
+    """The grid gate matched the literal text `class=lazyload`. Spec 020 gave card images a
+    second class, the minifier then keeps the quotes -- `class="lazyload abp-card__img"` -- and
+    from 2026-11-13 the gate checked ZERO images while printing `ok:`. These tests use the markup
+    the site actually ships, which is what the older tests above did not."""
+
+    def test_a_narrow_image_in_a_real_card_is_an_error(self, co, site, content):
+        content("olive", image="painting.jpg")           # master 800px wide
+        site.add_variant("olive/p_hu_1.jpg", 434)
+        site.add_page("index.html", CARD.format(slug="olive"))
+        co.check_no_upscaling(str(site.root), str(content.root))
+        assert any("upscaled by the browser" in e for e in co.errors)
+
+    def test_a_real_card_at_slot_width_passes_and_is_counted(self, co, site, content):
+        content("olive", image="painting.jpg")
+        site.add_variant("olive/p_hu_1.jpg", 600)
+        site.add_page("index.html", CARD.format(slug="olive"))
+        co.check_no_upscaling(str(site.root), str(content.root))
+        assert co.errors == []
+        assert any(n.startswith("1 displayed image") for n in co.notes)
+
+    def test_cards_present_but_no_image_matched_is_an_error(self, co, site, content):
+        """CON-VER-009 / CON-PROC-014: a check that answers with nothing must not read as green.
+        If the card markup is renamed again, this is what fails instead of going silent."""
+        content("olive", image="painting.jpg")
+        site.add_variant("olive/p_hu_1.jpg", 600)
+        renamed = CARD.format(slug="olive").replace("abp-card__img", "gallery-card-image")
+        site.add_page("index.html", renamed)
+        co.check_no_upscaling(str(site.root), str(content.root))
+        assert any("matched no card image" in e for e in co.errors)
+
+    def test_a_site_with_no_cards_is_not_an_error(self, co, site, content):
+        content("olive", image="painting.jpg")
+        site.add_page("index.html", "<p>no grid here</p>")
         co.check_no_upscaling(str(site.root), str(content.root))
         assert co.errors == []
 
@@ -324,7 +371,7 @@ class TestMain:
         jsonld = ('<script type=application/ld+json>{"@type":"VisualArtwork","name":"Olive",'
                   '"creator":{"name":"Priti Ghatlia"},"image":"https://x.test/olive/p_hu_1.jpg"}</script>')
         site.add_page("olive/index.html",
-                      jsonld + '<img data-src=/olive/p_hu_1.jpg><div class=dimensions>(5 cm X 5 cm)</div>')
+                      jsonld + '<img class="lazyload gallery-single-img" data-src=/olive/p_hu_1.jpg><div class=dimensions>(5 cm X 5 cm)</div>')
         assert self._run(co, site.root, content.root) == 0
 
     def test_missing_built_dir_returns_one(self, co, tmp_path, content, capsys):
@@ -621,4 +668,22 @@ class TestStyleCspVersusMarkup:
     def test_the_word_style_in_text_is_not_an_attribute(self, co, site):
         site.add_page("index.html", self.STRICT + "<p>painted in a loose style=free manner</p>")
         co.check_style_csp_matches_the_markup(str(site.root))
+        assert co.errors == []
+
+
+class TestColumnCheckCannotGoBlind:
+    """The same failure as the grid gate, pre-empted: if the artwork image's class is renamed,
+    check_artwork_fills_its_column must say it matched nothing rather than pass on zero."""
+
+    def test_artworks_exist_but_no_image_matched_is_an_error(self, co, site, content):
+        content("olive", image="painting.jpg")
+        site.add_variant("olive/p_hu_1.jpg", 1000)
+        site.add_page("olive/index.html", '<img class="lazyload artwork-img" data-src=/olive/p_hu_1.jpg>')
+        co.check_artwork_fills_its_column(str(site.root), str(content.root))
+        assert any("matched no artwork image" in e for e in co.errors)
+
+    def test_no_artworks_is_not_an_error(self, co, site, tmp_path):
+        empty = tmp_path / "empty-content"; empty.mkdir()
+        site.add_page("index.html", "<p>nothing</p>")
+        co.check_artwork_fills_its_column(str(site.root), str(empty))
         assert co.errors == []
