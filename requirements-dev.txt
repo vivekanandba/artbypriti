@@ -13,4 +13,4 @@ pytest==9.0.3
 # `make test` runs `coverage run -m pytest`, so coverage is a direct dependency. It was
 # previously absent and only present transitively via pytest-cov, which nothing invoked --
 # an unused dependency carrying real audit surface. Dropped.
-coverage==7.15.3
+coverage==7.18.0
