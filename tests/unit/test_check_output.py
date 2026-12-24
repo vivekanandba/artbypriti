@@ -57,6 +57,7 @@ def complete_head(path):
         "style-src 'self'; object-src 'none'; base-uri 'self'\">"
         f"<link rel=canonical href=https://artbypriti.com{path}><meta name=description content=Paintings>"
         '<meta property="og:image" content="https://artbypriti.com/olive/p_hu_1.jpg">'
+        '<meta name=twitter:card content=summary_large_image>'
     )
 
 
@@ -67,8 +68,9 @@ def site(tmp_path):
     s.add_page("index.html", INSTALLABLE_PAGE)
     for rel in ("about/index.html", "request/index.html"):
         s.add_page(rel, "<html></html>")
-    for rel in ("sitemap.xml", "robots.txt"):
+    for rel in ("sitemap.xml", "favicon.ico"):
         (root / rel).write_text("x", encoding="utf-8")
+    (root / "robots.txt").write_text("Sitemap: https://artbypriti.com/sitemap.xml", encoding="utf-8")
     (root / "manifest.webmanifest").write_text(MANIFEST, encoding="utf-8")
     (root / "sw.js").write_text(STAMPED_WORKER, encoding="utf-8")
     for rel, size in (("images/icon-192.png", 192), ("images/icon-512.png", 512),
@@ -168,6 +170,11 @@ class TestExpectedFiles:
         (site.root / "robots.txt").unlink()
         co.check_expected_files(str(site.root))
         assert any("robots.txt" in e for e in co.errors)
+
+    def test_missing_favicon_is_an_error(self, co, site):
+        (site.root / "favicon.ico").unlink()
+        co.check_expected_files(str(site.root))
+        assert any("favicon.ico" in e for e in co.errors)
 
 
 class TestInternalLinks:

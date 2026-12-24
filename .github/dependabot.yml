@@ -5,8 +5,8 @@
 # `cooldown` waits two weeks, by when a compromised release has usually been found.
 #
 # Not covered, because Dependabot cannot read them: .hugo-version, and the gitleaks, shellcheck,
-# bandit and Playwright pins in the Makefile. A @playwright/test update fails
-# test_toolchain_pins.py until the image moves with it, and the baselines may need re-recording.
+# bandit and Playwright pins in the Makefile. @playwright/test is left out because it cannot move
+# alone: the image in the Makefile has to match it, and the baselines may need re-recording.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -21,6 +21,8 @@ updates:
     schedule: { interval: monthly }
     cooldown: { default-days: 14 }
     commit-message: { prefix: "No-Spec" }
+    ignore:
+      - dependency-name: "@playwright/test"
   - package-ecosystem: pip
     directory: /
     schedule: { interval: monthly }

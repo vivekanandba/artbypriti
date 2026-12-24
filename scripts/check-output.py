@@ -597,7 +597,7 @@ def check_paintings_are_named(built):
 
 
 def check_shared_image(built, artworks):
-    """The home page and every artwork page name an image for link previews, and it is published."""
+    """The home page and every artwork page name a published image for link previews, shown large."""
     problems = []
     for slug in ["", *sorted(artworks)]:
         rel = os.path.join(slug, "index.html")
@@ -605,7 +605,10 @@ def check_shared_image(built, artworks):
         if not os.path.isfile(path):
             continue  # reported by check_artwork_pages / check_expected_files
         with open(path, encoding="utf-8", errors="replace") as fh:
-            images = attr_values(_Tags(fh.read()).tags, "meta", "content", property="og:image")
+            tags = _Tags(fh.read()).tags
+        images = attr_values(tags, "meta", "content", property="og:image")
+        if attr_values(tags, "meta", "content", name="twitter:card") != ["summary_large_image"]:
+            problems.append(f"{rel} does not ask for a large link preview (twitter:card)")
         if len(images) != 1:
             problems.append(f"{rel} names {len(images)} og:image, expected 1")
         elif not os.path.isfile(os.path.join(built, unquote(urlparse(images[0]).path).lstrip("/"))):
@@ -639,6 +642,15 @@ def check_findable(built, artworks):
         if "noindex" in robots and path in listed:
             problems.append(f"{rel} asks not to be indexed while sitemap.xml lists it")
 
+    robots_txt = os.path.join(built, "robots.txt")
+    if os.path.isfile(robots_txt):  # its absence is reported by check_expected_files
+        with open(robots_txt, encoding="utf-8") as fh:
+            lines = [line.strip() for line in fh]
+        if f"Sitemap: https://{home_host}/sitemap.xml" not in lines:
+            problems.append("robots.txt does not say where the sitemap is")
+        if "Disallow: /" in lines:
+            problems.append("robots.txt asks search engines to stay away from the whole site")
+
     # GitHub Pages drops the custom domain when a deploy arrives without this file.
     cname = os.path.join(built, "CNAME")
     if not os.path.isfile(cname):
@@ -652,7 +664,7 @@ def check_findable(built, artworks):
 
 
 def check_expected_files(built):
-    for rel in ("index.html", "about/index.html", "request/index.html", "sitemap.xml", "robots.txt"):
+    for rel in ("index.html", "about/index.html", "request/index.html", "sitemap.xml", "robots.txt", "favicon.ico"):
         if not os.path.exists(os.path.join(built, rel)):
             errors.append(f"expected output missing: {rel}")
 

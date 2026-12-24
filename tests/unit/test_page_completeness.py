@@ -19,7 +19,7 @@ def co():
 
 
 def page(path="/", *, csp=CSP, canonical=True, description="A painting", robots="index, follow",
-         og="/olive/p_hu_1.jpg", body=""):
+         og="/olive/p_hu_1.jpg", card="summary_large_image", body=""):
     head = "<!doctype html><html><head>"
     if csp is not None:
         head += f'<meta http-equiv=Content-Security-Policy content="{csp}">'
@@ -30,6 +30,8 @@ def page(path="/", *, csp=CSP, canonical=True, description="A painting", robots=
     head += f'<meta name=robots content="{robots}">'
     if og:
         head += f'<meta property="og:image" content="{HOST}{og}">'
+    if card:
+        head += f"<meta name=twitter:card content={card}>"
     return head + f"</head><body>{body}</body></html>"
 
 
@@ -40,6 +42,7 @@ class _Built:
         self.write("olive/index.html", page("/olive/"))
         self.write("olive/p_hu_1.jpg", "x")
         self.write("CNAME", "artbypriti.com\n")
+        self.write("robots.txt", f"User-agent: *\nDisallow:\n\nSitemap: {HOST}/sitemap.xml\n")
         self.sitemap("/", "/olive/")
 
     def write(self, rel, text):
@@ -137,6 +140,12 @@ class TestSharedImage:
         co.check_shared_image(str(built.root), ARTWORKS)
         assert any("not in the built site" in e for e in co.errors)
 
+    @pytest.mark.parametrize("card", [None, "summary"])
+    def test_a_small_or_missing_card_is_an_error(self, co, built, card):
+        built.write("olive/index.html", page("/olive/", card=card))
+        co.check_shared_image(str(built.root), ARTWORKS)
+        assert any("large link preview" in e for e in co.errors)
+
     def test_an_unbuilt_page_is_left_to_the_check_that_reports_it(self, co, built):
         co.check_shared_image(str(built.root), {"ghost": True})
         assert co.errors == []
@@ -165,6 +174,21 @@ class TestFindable:
     def test_noindex_on_a_private_page_passes(self, co, built):
         """About is `private` in its front matter, so the theme leaves it out of the sitemap."""
         built.write("about/index.html", page("/about/", robots="noindex, nofollow"))
+        co.check_findable(str(built.root), ARTWORKS)
+        assert co.errors == []
+
+    @pytest.mark.parametrize("text,says", [
+        ("User-agent: *\n", "where the sitemap is"),
+        ("User-agent: *\nSitemap: https://example.com/sitemap.xml\n", "where the sitemap is"),
+        (f"User-agent: *\nDisallow: /\nSitemap: {HOST}/sitemap.xml\n", "stay away"),
+    ])
+    def test_a_robots_file_that_hides_the_site_is_an_error(self, co, built, text, says):
+        built.write("robots.txt", text)
+        co.check_findable(str(built.root), ARTWORKS)
+        assert len(co.errors) == 1 and says in co.errors[0]
+
+    def test_a_missing_robots_file_is_left_to_the_check_that_reports_it(self, co, built):
+        (built.root / "robots.txt").unlink()
         co.check_findable(str(built.root), ARTWORKS)
         assert co.errors == []
 
