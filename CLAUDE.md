@@ -5,14 +5,14 @@
 
 A Hugo static site: an online gallery of Priti Ghatlia's paintings, deployed to GitHub Pages at
 artbypriti.com. There is no application code — 46 artwork page bundles, four template overrides,
-one stylesheet, and two Python validators.
+one stylesheet, and the Python scripts that check them.
 
 ## Read these first
 
 - **[`.specify/memory/constitution.md`](.specify/memory/constitution.md)** — the *project* deltas
   only: Hugo's silent fallback, the image budget, the live-site-is-a-portfolio rules. It cites the
   house rules rather than repeating them.
-- **[`tests/README.md`](tests/README.md)** — the three gates, what each guards, and how to run
+- **[`tests/README.md`](tests/README.md)** — the gates, what each guards, and how to run
   them.
 - **[`specs/`](specs/)** — specifications for in-flight work. If a spec exists for what you are
   changing, read it before the code.
@@ -51,7 +51,8 @@ skipped it.
 make               # list every target
 make serve         # dev server with drafts, localhost:1313
 make check         # specs + citations + front matter + strict build + output assertions (~1s; what CI runs)
-make check-all     # the above plus visual regression (needs Docker)
+make check-all     # the above plus lint and visual regression (needs Docker)
+make secret-scan   # look for secrets in the whole git history
 make spec-required BASE=main   # does this branch record its intent?
 make new SLUG=my-painting      # scaffold an artwork bundle
 ```
@@ -72,7 +73,7 @@ make new SLUG=my-painting      # scaffold an artwork bundle
 | `themes/gallery/` | **Vendored** (not a submodule) — see `themes/gallery/UPSTREAM.md` before touching it |
 | `scripts/` | `check-content.py` validates inputs, `check-output.py` validates the built site |
 | `tests/visual/` | Playwright specs and committed screenshot baselines |
-| `docs/` | Deployment notes, security posture, incidents, the legacy archive pointer, the open questions for the artist, and the vendored constitution-ID list |
+| `docs/` | How deployment works, security posture, incidents, the legacy archive pointer, the open questions for the artist, and the vendored constitution-ID list |
 
 ## Gotchas that have cost time
 

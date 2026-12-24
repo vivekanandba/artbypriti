@@ -252,7 +252,7 @@ def master_widths(content_dir):
     return masters
 
 
-# The artwork page's column, from .gallery-single-img { width: 100%; max-width: 1000px }.
+# The artwork page's column, from .gallery-single-figure { max-width: 1000px }.
 ARTWORK_COLUMN = 1000
 
 

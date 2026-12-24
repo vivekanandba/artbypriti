@@ -37,7 +37,7 @@
 - [ ] **T012** Fix the installer bug in `resumefit` — another repository; reported instead.
 - [ ] **T013** Extract a shared constitution across the portfolio — a decision spanning several
       repos, proposed separately.
-- [ ] **T014** Continuous-learning loop (scheduled live-site health check, incident→gate ledger) —
+- [x] **T014** *(done since: `health.yml` and `docs/incidents.md`)* Continuous-learning loop (scheduled live-site health check, incident→gate ledger) —
       proposed, not built.
 - [ ] **T015** Branch protection / rulesets — the owner's setting; now one layer among six rather
       than the only one.

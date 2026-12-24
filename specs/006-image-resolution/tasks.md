@@ -44,7 +44,7 @@
 
 ## Deferred
 
-- [ ] **T015** Whether artwork pages *should* show paintings larger (filling the 1000 px column) —
+- [x] **T015** *(done since: spec 011)* Whether artwork pages *should* show paintings larger (filling the 1000 px column) —
       a design decision for the artist. Pages would grow 24–45% taller.
 - [ ] **T016** 1200w grid candidates, if the payload budget is ever raised.
 - [ ] **T017** A higher-resolution master for `about` (739 px); only the artist can supply it.
