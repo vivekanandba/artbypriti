@@ -98,7 +98,7 @@ plausible.
 - [ ] **T031** Downscale masters to 2000 px — rejected on measurement (T004). Masters untouched.
 - [ ] **T032** Drop the RSS feed — worth 25% of image conversions, but user-visible and not requested.
 - [ ] **T033** Rewrite history to shrink the 561 MB pack — needs a force-push.
-- [ ] **T034** Emit author metadata in markup so `params.author` stops being inert — needs a template
+- [x] **T034** *(done since: spec 023)* Emit author metadata in markup so `params.author` stops being inert — needs a template
       change, excluded from a change set promising no front-end modification. *Carried into
       `001-quality-gates` T022.*
 - [ ] **T035** Resolve 7 content warnings (3 missing `dimensions`, 2 empty `description`, 2 in

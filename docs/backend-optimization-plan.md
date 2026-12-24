@@ -1,5 +1,8 @@
 # Backend & Build Optimization Plan
 
+> **A record of August 2026, not a description of the site today.** Its numbers, versions and
+> commands are the ones of that time. `README.md`, `CLAUDE.md` and `specs/` are current.
+
 **Scope:** build pipeline, image pipeline, CI, repository hygiene, and configuration.
 **Non-goal:** redesigning the front end. Every change below is intended to leave the rendered
 pages visually identical, with two exceptions that are called out explicitly as product

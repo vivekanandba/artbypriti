@@ -21,8 +21,8 @@
 
 ## Deferred (tracked, not forgotten)
 
-- [ ] **T012** E2E expansion: journeys, lightbox, mobile 375 / tablet 768, 404.
-- [ ] **T013** Accessibility via axe-core — currently zero coverage.
-- [ ] **T014** `shellcheck` on `scripts/*.sh` and `.githooks/*`; `bandit` on the Python.
+- [x] **T012** *(done since: specs 014 and 016)* E2E expansion: journeys, lightbox, mobile 375 / tablet 768, 404.
+- [x] **T013** *(done since: spec 014)* Accessibility via axe-core — currently zero coverage.
+- [x] **T014** *(done since: spec 014)* `shellcheck` on `scripts/*.sh` and `.githooks/*`; `bandit` on the Python.
 - [ ] **T015** Scheduled security suite: dependency CVEs, history secret scan, DNS, TLS expiry.
 - [ ] **T016** Unit tests for `tools/check_hygiene.py` — belongs upstream in the house repo.

@@ -64,7 +64,7 @@ fail on an injected defect, not merely by running it once green.
 - [ ] **T020** Resolve the 7 content warnings — 3 artworks with no `dimensions`, 2 with an empty
       `description`, 2 in inches. **Blocked on the artist**: automation must not invent a painting's
       size, write her copy, or convert her chosen units (Principle III).
-- [ ] **T021** Consider Lighthouse/accessibility auditing. Out of scope here; no known defect.
-- [ ] **T022** Emit author metadata in the markup so `params.author` stops being inert. Needs a
+- [x] **T021** *(done since: accessibility only, spec 014)* Consider Lighthouse/accessibility auditing. Out of scope here; no known defect.
+- [x] **T022** *(done since: spec 023)* Emit author metadata in the markup so `params.author` stops being inert. Needs a
       template change (~2 lines in `single.html` or `opengraph.html`); deliberately excluded from a
       change set that promises no front-end modification.

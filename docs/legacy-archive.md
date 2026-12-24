@@ -97,8 +97,7 @@ Restore just one subdirectory:
 git restore --source=legacy-archive -- legacy/wordpress/
 ```
 
-Reassemble the split WordPress backup after restoring it (see also
-`docs/linux-file-split-and-merge-guide.md`):
+Reassemble the split WordPress backup after restoring it:
 
 ```bash
 cat legacy/wordpress/backup/*.wpress_part_* > artbypriti.wpress
@@ -134,3 +133,11 @@ and was considered and **declined**:
 
 So: not an oversight, and not irreversible either way — recorded so the next person does not have
 to rediscover the trade-off.
+
+## Migration guides
+
+Three guides from the move off WordPress were removed from `docs/` on 2026-12-24. They are at the
+same tag, under
+[docs/](https://github.com/vivekanandba/artbypriti/tree/legacy-archive/docs): running a local
+WordPress to open the backup, splitting and joining large files, and the comparison of site
+generators.

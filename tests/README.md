@@ -111,7 +111,8 @@ unchanged site three times with zero differences (spec NFR-002).
 
 ### A note on lazy loading
 
-The theme lazy-loads via lazysizes, which only unveils images near the viewport. Measured: after
+Card grids lazy-load via lazysizes, which only unveils images near the viewport. (An artwork page's
+own painting loads straight away, since spec 028.) Measured: after
 scrolling the home page's full height and returning to the top, **7 of 46 images still had no
 `src`** — so a naive full-page screenshot captures blank tiles, and *which* tiles are blank varies
 between runs. The test therefore promotes every `data-src` to `src` itself and waits for decode.

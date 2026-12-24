@@ -7,7 +7,7 @@
 #
 # Note the local/CI split: the package index on the development VM stops at pytest 8.3.5, so
 # 9.0.3 could not be exercised locally. CI is the authority on this one (CON-VER-004 -- run
-# the check where it will actually run), and the suite's 111 tests are what prove the upgrade.
+# the check where it will actually run), and the unit suite is what proves the upgrade.
 pytest==9.0.3
 
 # `make test` runs `coverage run -m pytest`, so coverage is a direct dependency. It was

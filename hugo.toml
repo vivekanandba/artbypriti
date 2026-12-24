@@ -19,11 +19,7 @@ timeout = "180s"
 [params]
   description = "Online gallery of paintings by Priti Ghatlia"
   [params.author]
-    # NOTE: currently inert. Its only consumer is the schema.org "creator" block in
-    # the list branch of layouts/partials/gallery.html, and that branch never renders
-    # on this site (the home page uses home.html -> album-card.html, and there are no
-    # image-bearing section lists). Kept as correct site metadata; surfacing it in the
-    # markup would need a small template change.
+    # The "creator" in each artwork's structured data (layouts/partials/artwork-jsonld.html).
     name = "Priti Ghatlia"
 
 [imaging]

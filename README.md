@@ -1,121 +1,59 @@
 # Art by Priti
 
-A portfolio website showcasing the artistic works of Priti, built using Hugo static site generator with the Gallery theme. The site features various collections of artwork including acrylic paintings, oil paintings, and mixed media works.
+An online gallery of Priti Ghatlia's paintings, at [artbypriti.com](https://artbypriti.com/). It is a
+static site built with [Hugo](https://gohugo.io/) and a vendored copy of the
+[Gallery theme](https://github.com/nicokaiser/hugo-theme-gallery/), hosted on GitHub Pages.
 
-## 🎨 Collections
+## Run it
 
-The portfolio includes various art collections:
-- Acrylic on Canvas
-- Acrylic and Oil on Canvas
-- Acrylic with Texture
-- Oil on Canvas
-- Water Color on Paper
-- Mosaic
-- Mixed Media Works
-
-## 🛠 Technical Stack
-
-- **Static Site Generator**: [Hugo](https://gohugo.io/)
-- **Theme**: [Gallery Theme](https://github.com/nicokaiser/hugo-theme-gallery/)
-- **Hosting**: GitHub Pages
-- **CI/CD**: GitHub Actions
-
-## 🚀 Local Development
-
-### Prerequisites
-
-1. Install [Hugo Extended](https://gohugo.io/installation/) (version 0.123.0 or later)
-2. Git
-
-### Setup
-
-1. Clone the repository:
-   ```bash
-   git clone git@github.com:vivekanandba/artbypriti.git
-   cd artbypriti
-   ```
-
-2. Start the Hugo development server:
-   ```bash
-   hugo server -D
-   ```
-
-3. View the site at: `http://localhost:1313/`
-
-## 📝 Content Management
-
-The site content is now organized in a flat structure for easier management:
-
-```
-content/
-├── about/
-├── apple-with-dots/
-├── banana/
-├── dragon-fruit/
-├── ... (other artwork folders)
-```
-
-- Each artwork is stored in its own directory directly under `content/` (except for `about/`).
-- Each artwork folder contains:
-  - `index.md`: Metadata, description, and front matter (including the `categories` field for Hugo taxonomy)
-  - Image files in various resolutions
-- The `categories` field in the front matter is used by Hugo's taxonomy system to group and display artworks by category.
-
-**Note:** The previous nested category folders (e.g., `acrylic-on-canvas/`, `oil-on-canvas/`) have been removed in favor of this flat structure. Each category still has its own page via Hugo taxonomy (`/categories/mosaic/`); there is no `/categories/` index page.
-
-## 🔄 Deployment
-
-The site is automatically deployed to GitHub Pages using GitHub Actions when changes are pushed to the main branch. The deployment workflow:
-
-1. Builds the Hugo site
-2. Minifies the output
-3. Deploys to GitHub Pages
-
-## 🌐 Domain Configuration
-
-To use a custom domain:
-
-1. Add your domain in GitHub repository settings under Pages
-2. Configure your DNS with the following records:
-   ```
-   Type  Name   Value
-   A     @      185.199.108.153
-   A     @      185.199.109.153
-   A     @      185.199.110.153
-   A     @      185.199.111.153
-   CNAME www    vivekanandba.github.io
-   ```
-
-## 🗄 Legacy migration files
-
-The old WordPress site and the five WordPress → Hugo migration snapshots used to live in
-`legacy/`. They were 1.38 GB of the repository and no build step read them, so they were removed
-from the working tree — **but nothing was deleted from history.**
-
-Browse them any time at
-**[github.com/vivekanandba/artbypriti/tree/legacy-archive/legacy](https://github.com/vivekanandba/artbypriti/tree/legacy-archive/legacy)**,
-or restore them locally with:
+You need Git, `make`, `curl` and Python 3.10 or later. `make` downloads the Hugo version named in
+`.hugo-version`, so there is no Hugo to install.
 
 ```bash
-git restore --source=legacy-archive -- legacy/
+git clone git@github.com:vivekanandba/artbypriti.git
+cd artbypriti
+make setup     # git hooks, once per clone
+make serve     # http://localhost:1313, drafts included
 ```
 
-See [docs/legacy-archive.md](docs/legacy-archive.md) for the full inventory and more retrieval
-options.
+`make` on its own lists every other target.
 
-## 📄 License
+## Add or edit a painting
 
-All artwork and images are copyrighted by Priti. The website code is available under the MIT license.
+```bash
+make new SLUG=my-painting
+```
 
-## 🤝 Contributing
+That creates `content/my-painting/`. Put the photograph in it, then fill in `index.md`: the title,
+description, dimensions and category. Every painting is one directory directly under `content/`, and
+its `categories` field decides which category page lists it.
 
-For technical issues or suggestions:
-1. Create an issue
-2. Fork the repository
-3. Create a pull request
+Use the artist's own words and measurements. Where one is missing, leave it empty: the checks warn
+about it, and [docs/artist-requests.md](docs/artist-requests.md) keeps the open questions.
 
-For content updates, please contact the site owner directly.
+## Check a change
 
-## 📞 Contact
+```bash
+python3 -m pip install -r requirements-dev.txt   # once
+make check       # unit tests, specs, front matter, strict build, checks on the built site
+make visual      # browser tests and screenshots (needs Docker)
+```
 
-For inquiries about the artwork or the artist, please use the contact form on the website.
+The pre-push hook runs these, and so does every pull request. A change to the templates, styles,
+scripts or workflows also needs a short spec under [specs/](specs/). Changes to `content/`, `docs/`
+and this file do not. [tests/README.md](tests/README.md) explains each check.
+
+## Deployment
+
+Merging to `main` builds the site, checks it, publishes it, and then confirms that artbypriti.com is
+serving that build. See [docs/deployment.md](docs/deployment.md).
+
+## Older material
+
+The WordPress site this replaced is no longer in the working tree. It is still in history, at the
+`legacy-archive` tag: see [docs/legacy-archive.md](docs/legacy-archive.md).
+
+## License
+
+The code is under the [MIT License](LICENSE). The paintings, photographs and the artist's text are
+not: they are copyright Priti Ghatlia, all rights reserved.

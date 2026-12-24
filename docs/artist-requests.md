@@ -64,6 +64,34 @@ nothing is wrong.
 `check-output.py` reports this as a *warning* for exactly this reason: "the master is smaller" is a
 fact about the source, not a bug in the site.
 
+## 5 · Spellings that may be slips
+
+| Where | Reads | Question |
+| --- | --- | --- |
+| Title and address of `/pomergranate/` | "Pomergranate" | Should it be "Pomegranate"? |
+| Description of `/red-green-blue/` | "deeply inspring" | Should it be "inspiring"? |
+| Description of `/pear-pointlism/` | "pointillist techinque" | Should it be "technique"? |
+
+Changing an address breaks links people have already shared, so if the first is a slip, the title can
+change and the address can stay.
+
+## 6 · Different paintings with the same title
+
+| Title | Pages |
+| --- | --- |
+| Pear | `/pear/` (51 × 30.5 cm) and `/pear-2/` (15 × 15 cm) |
+| Tulip with Polka Dots | `/tulip-with-polka-dots/` (20 × 20 cm) and `/tulip-with-polka-dots-1/` (61 × 76 cm) |
+
+In a search result or a list these cannot be told apart. Are the titles as she wants them, or do the
+paintings have names of their own?
+
+## 7 · Two smaller questions
+
+- **Category:** Vegetables & Fruits on a Staircase is the only work under "General". Every other
+  category names a medium. Which one does this belong to?
+- **Home page:** search results describe the site only as "Online Gallery". What one sentence would
+  she like there?
+
 ## What happens when these are answered
 
 Edit the `index.md` in the painting's folder under `content/`. Content edits need no spec and no

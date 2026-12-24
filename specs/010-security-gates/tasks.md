@@ -46,11 +46,11 @@
 
 ## Deferred
 
-- [ ] **T015** Move the 184 `style=` attributes into `custom.css` so `style-src` can drop
+- [x] **T015** *(done since: spec 020)* Move the 184 `style=` attributes into `custom.css` so `style-src` can drop
       `'unsafe-inline'`. Changes rendering; needs its own visual review.
 - [ ] **T016** Weekly CVE re-scan in `health.yml` (feeds move without the code changing).
-- [ ] **T017** `shellcheck` / `bandit` — part of the remaining test-strategy work.
-- [ ] **T018** Characterise why the lightbox did not open in the probe. Pre-existing, unrelated to
+- [x] **T017** *(done since: spec 014)* `shellcheck` / `bandit` — part of the remaining test-strategy work.
+- [x] **T018** *(done since: spec 016)* Characterise why the lightbox did not open in the probe. Pre-existing, unrelated to
       the CSP, but currently unverified either way.
 
 ## Phase 4 — Reconciling with the PWA (spec 009-installable-gallery)
