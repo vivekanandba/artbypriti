@@ -40,3 +40,33 @@ test("the worker registers, names a build-stamped cache, and serves the home pag
     await context.setOffline(false);
   }
 });
+
+// The worker used to store whatever came back, so one visit to a mistyped or not-yet-published
+// address kept its 404 page, and an offline visitor was shown that instead of the gallery.
+test("the worker keeps good pages and never a failed one", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+
+  const missing = await page.goto("/no-such-painting/", { waitUntil: "load" });
+  expect(missing.status()).toBe(404);
+  expect(missing.fromServiceWorker(), "the worker saw this request").toBe(true);
+  await page.goto("/olive/", { waitUntil: "load" });
+
+  const stored = () =>
+    page.evaluate(async () => {
+      const found = [];
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) {
+          const response = await cache.match(request);
+          found.push(`${new URL(request.url).pathname} ${response.status}`);
+        }
+      }
+      return found;
+    });
+  // /olive/ was requested after the missing page, so once it is stored the earlier write, had
+  // there been one, would be too.
+  await expect.poll(stored, { message: "a good page is stored" }).toContain("/olive/ 200");
+  expect((await stored()).filter((entry) => !entry.endsWith(" 200"))).toEqual([]);
+});

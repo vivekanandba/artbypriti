@@ -116,7 +116,7 @@ visual-built: ## Browser suite against the ALREADY-BUILT public/ — what the de
 	$(DOCKER_RUN) bash -c 'npm ci --no-audit --no-fund >/dev/null && npx playwright test'
 
 visual-update: build ## Re-record baselines after an INTENTIONAL design change
-	$(DOCKER_RUN) bash -c 'npm ci --no-audit --no-fund >/dev/null && npx playwright test --update-snapshots'
+	$(DOCKER_RUN) bash -c 'npm ci --no-audit --no-fund >/dev/null && npx playwright test --update-snapshots=all'
 	@echo
 	@echo "Baselines re-recorded. Review the changed PNGs before committing —"
 	@echo "they are the record of how the site is supposed to look."

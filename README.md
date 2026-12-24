@@ -61,7 +61,7 @@ content/
   - Image files in various resolutions
 - The `categories` field in the front matter is used by Hugo's taxonomy system to group and display artworks by category.
 
-**Note:** The previous nested category folders (e.g., `acrylic-on-canvas/`, `oil-on-canvas/`) have been removed in favor of this flat structure. Category pages are still available via Hugo taxonomy, but the `/categories/` index page is hidden for a cleaner user experience.
+**Note:** The previous nested category folders (e.g., `acrylic-on-canvas/`, `oil-on-canvas/`) have been removed in favor of this flat structure. Each category still has its own page via Hugo taxonomy (`/categories/mosaic/`); there is no `/categories/` index page.
 
 ## 🔄 Deployment
 

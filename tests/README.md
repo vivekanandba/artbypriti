@@ -6,7 +6,7 @@ Five gates, all runnable locally and all run by CI on every pull request. Spec:
 | Gate | Command | Guards |
 | --- | --- | --- |
 | Content validation | `python3 scripts/check-content.py` | Front matter: declared files exist, captions well-formed |
-| Output assertions | `python3 scripts/check-output.py public` | The **built site**: no published masters, payload budget, every artwork renders an image + caption, no broken internal links |
+| Output assertions | `python3 scripts/check-output.py public` | The **built site**: no published masters, payload budget, every artwork renders an image + caption, no broken internal links or `srcset` candidates; every page non-empty with the exact strict CSP, a canonical link and a description; every painting named; the sitemap, `CNAME` and link-preview images correct ([spec 026](../specs/026-gates-that-cannot-fail/spec.md)) |
 | Citation check | `python3 scripts/check-citations.py` | That every `CON-*` rule this repo cites actually **exists** upstream ([spec 012](../specs/012-citation-guard/spec.md)) |
 | Visual regression | `make visual` | How pages actually **look** — at 1280px, and (spec 014) at 375px and 768px, plus accessibility and the click-through |
 | Static analysis | `make lint` | The gates' **own** code: `shellcheck` on the shell, `bandit` on the Python |

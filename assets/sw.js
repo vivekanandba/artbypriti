@@ -11,7 +11,7 @@
 // deploy problem by construction: a page and the exact CSS it references are
 // cached together on the same visit, so they can never be a version apart.
 //
-// Images are deliberately NOT cached. The gallery is 566 MB of artwork; filling a
+// Images are deliberately NOT cached. The gallery is tens of megabytes; filling a
 // phone's storage to make an offline visit prettier is a bad trade.
 // The cache name is stamped by the build (layouts/partials/head-custom.html renders this file
 // as a template): the commit in CI, the UTC build time locally. A new deploy is a new name,
@@ -54,8 +54,12 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(request, copy));
+        // Only a good answer is worth keeping. A stored 404 or 500 would be what an offline
+        // visitor sees at that address, even after the page exists.
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        }
         return response;
       })
       .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),

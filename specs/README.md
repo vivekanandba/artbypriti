@@ -25,9 +25,12 @@ below.
 | [020](./020-strict-style-src/) | A strict style policy | Implemented | PR #41 |
 | [022](./022-spec-status/) | A spec says whether it shipped | Implemented | PR #43 |
 | [023](./023-structured-data/) | Artwork structured data | Implemented | PR #44 |
+| [026](./026-gates-that-cannot-fail/) | Checks that could not fail | In review | this PR |
 
-**Two numbering notes, recorded rather than tidied away:**
+**Three numbering notes, recorded rather than tidied away:**
 
+- **There is no `021`, `024` or `025`.** Those were branch names for follow-ups recorded in the
+  specs they amended (019, 023 and 020), not specs that went missing.
 - **There is no `007`.** It was the working number for the larger-artwork change while that work sat
   deferred behind `006`; by the time it was written the branch had become `011`, and renumbering
   shipped specs to close a gap would break every citation pointing at them. The gap is an artefact
