@@ -1,8 +1,8 @@
-# Local development helpers. Requires Hugo Extended (see [module.hugoVersion] in hugo.toml).
+# Local development helpers. Hugo is downloaded on first use, at the version in .hugo-version.
 # Visual regression additionally requires Docker. Run `make` for the list.
 
 .DEFAULT_GOAL := help
-.PHONY: help setup serve build check check-all test coverage preflight live spec-required visual visual-built visual-update constitution-ids lint new clean
+.PHONY: help setup serve build check check-all test coverage preflight live spec-required visual visual-built visual-update build-strict hugo-path secret-scan constitution-ids lint new clean
 
 # Pinned so screenshots are comparable: the container fixes font rendering, which is the
 # only way CI and a developer machine agree (spec FR-006). Must match the @playwright/test
@@ -26,6 +26,22 @@ DOCKER_RUN = docker run --rm -v "$(CURDIR):/work" -w /work \
 	-e HOME=/tmp -e npm_config_cache=/tmp/.npm -e CI \
 	$(PLAYWRIGHT_IMAGE)
 
+# .hugo-version holds the version and the SHA-256 of its Linux archive, from the release's own
+# checksums file. The binary goes in .tools/, so every branch, every project on this machine and
+# CI can each be on their own version. On another platform: make build HUGO=hugo
+HUGO_VERSION := $(word 1,$(shell cat .hugo-version))
+HUGO_SHA256  := $(word 2,$(shell cat .hugo-version))
+HUGO_BIN     := .tools/hugo-$(HUGO_VERSION)
+HUGO         ?= $(HUGO_BIN)
+HUGO_URL     := https://github.com/gohugoio/hugo/releases/download/v$(HUGO_VERSION)/hugo_extended_$(HUGO_VERSION)_linux-amd64.tar.gz
+# Only our own copy is something make can fetch; HUGO=hugo is found on PATH.
+HUGO_DEP     := $(filter $(HUGO_BIN),$(HUGO))
+
+GITLEAKS_VERSION := 8.21.2
+GITLEAKS_SHA256  := 5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba
+GITLEAKS         := .tools/gitleaks-$(GITLEAKS_VERSION)
+GITLEAKS_URL     := https://github.com/gitleaks/gitleaks/releases/download/v$(GITLEAKS_VERSION)/gitleaks_$(GITLEAKS_VERSION)_linux_x64.tar.gz
+
 # --cleanDestinationDir matters: without it Hugo leaves stale files in public/ (a renamed
 # stylesheet keeps its predecessor), which makes output assertions report phantom problems.
 #
@@ -34,7 +50,7 @@ DOCKER_RUN = docker run --rm -v "$(CURDIR):/work" -w /work \
 # own `hugo --minify --baseURL ...`, so every browser test exercised a build that never shipped.
 # BASE_URL is the one input the deploy supplies; empty means hugo.toml's.
 BASE_URL ?=
-HUGO_BUILD = hugo --minify --gc --cleanDestinationDir $(if $(BASE_URL),--baseURL "$(BASE_URL)",)
+HUGO_BUILD = $(HUGO) --minify --gc --cleanDestinationDir $(if $(BASE_URL),--baseURL "$(BASE_URL)",)
 
 # The shared constitution lives in another repository. CI only gets THIS one, so the rule IDs
 # are vendored (docs/constitution-ids.txt) and refreshed from the mirror on purpose, never read
@@ -60,11 +76,23 @@ live: ## Check the DEPLOYED site (what the scheduled Health workflow runs)
 preflight: ## Everything CI checks, run locally (what pre-push runs)
 	scripts/preflight.sh
 
-serve: ## Dev server with drafts at http://localhost:1313
-	hugo server -D
+$(HUGO_BIN):
+	scripts/fetch-release.sh $(HUGO_URL) $(HUGO_SHA256) hugo $@
 
-build: ## Production build into ./public
+$(GITLEAKS):
+	scripts/fetch-release.sh $(GITLEAKS_URL) $(GITLEAKS_SHA256) gitleaks $@
+
+hugo-path: | $(HUGO_DEP) ## Print the path of the pinned Hugo
+	@echo $(HUGO)
+
+serve: | $(HUGO_DEP) ## Dev server with drafts at http://localhost:1313
+	$(HUGO) server -D
+
+build: | $(HUGO_DEP) ## Production build into ./public
 	$(HUGO_BUILD)
+
+build-strict: | $(HUGO_DEP) ## The same build with every warning an error (what the gates run)
+	$(HUGO_BUILD) --panicOnWarning --printPathWarnings
 
 # The gates are what everything else trusts, and they have shipped five bugs of their own.
 # Testing them is not optional ceremony; COVERAGE_FLOOR only ever ratchets up (CON-COV-002).
@@ -82,7 +110,7 @@ check: test ## Everything fast: unit tests, specs, front matter, strict build, o
 	python3 scripts/check-specs.py
 	python3 scripts/check-citations.py
 	python3 scripts/check-content.py
-	$(HUGO_BUILD) --panicOnWarning --printPathWarnings
+	$(MAKE) build-strict
 	python3 scripts/check-output.py public
 	python3 scripts/check-shipped-deps.py public
 
@@ -95,6 +123,9 @@ lint: ## Static analysis of the gates' own code: shellcheck + bandit (needs Dock
 	  'pip install --quiet --no-warn-script-location bandit==$(BANDIT_VERSION) && \
 	   python -m bandit -r scripts/ -ll -q'
 	@echo "bandit (medium+): clean"
+
+secret-scan: | $(GITLEAKS) ## Look for secrets in the whole git history
+	$(GITLEAKS) detect --source . --no-banner --redact --exit-code 1
 
 constitution-ids: ## Refresh docs/constitution-ids.txt from the local constitution mirror
 	@test -f $(MIRROR) || { \
@@ -121,13 +152,12 @@ visual-update: build ## Re-record baselines after an INTENTIONAL design change
 	@echo "Baselines re-recorded. Review the changed PNGs before committing —"
 	@echo "they are the record of how the site is supposed to look."
 
-new: ## Scaffold an artwork: make new SLUG=my-painting
+new: | $(HUGO_DEP) ## Scaffold an artwork: make new SLUG=my-painting
 	@test -n "$(SLUG)" || { echo "usage: make new SLUG=my-painting"; exit 1; }
-	hugo new content/$(SLUG)/index.md
+	$(HUGO) new content/$(SLUG)/index.md
 	@echo
 	@echo "Next: put the image in content/$(SLUG)/ (named $(SLUG).jpg, or update"
 	@echo "the 'resources' src), fill in description/dimensions, set draft: false."
 
 clean: ## Remove build output, test artifacts, and the local image-variant cache
 	rm -rf public public-check resources/_gen test-results playwright-report
-	hugo --gc >/dev/null 2>&1 || true

@@ -27,7 +27,8 @@ below.
 | [023](./023-structured-data/) | Artwork structured data | Implemented | PR #44 |
 | [026](./026-gates-that-cannot-fail/) | Checks that could not fail | Implemented | PR #47 |
 | [027](./027-live-after-deploy/) | The live site is checked after every deploy | Implemented | PR #48 |
-| [028](./028-paintings-sooner/) | Paintings appear sooner, and without JavaScript | In review | this PR |
+| [028](./028-paintings-sooner/) | Paintings appear sooner, and without JavaScript | Implemented | PR #49 |
+| [029](./029-pinned-supply-chain/) | Everything CI runs is pinned and checked | In review | this PR |
 
 **Three numbering notes, recorded rather than tidied away:**
 
