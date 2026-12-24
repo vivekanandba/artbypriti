@@ -37,10 +37,10 @@ fi
 step "build"
 # A cold image cache makes this ~200s; warm it is ~0.5s. Say so rather than
 # leaving someone staring at a silent hook.
-if [ ! -d "$(hugo config 2>/dev/null | awk -F"'" '/^ *dir = .:cacheDir/ {print $2}' | head -1)" ] 2>/dev/null; then
+if [ ! -d "$("$(make -s hugo-path | tail -1)" config 2>/dev/null | awk -F"'" '/^ *dir = .:cacheDir/ {print $2}' | head -1)" ] 2>/dev/null; then
   printf '  (first run after a clean cache can take a couple of minutes)\n'
 fi
-hugo --minify --gc --cleanDestinationDir --panicOnWarning --printPathWarnings >/dev/null \
+make build-strict >/dev/null \
   || fail "hugo build (warnings are errors here)"
 
 step "output"

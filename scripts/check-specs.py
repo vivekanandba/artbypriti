@@ -41,6 +41,7 @@ SUBSTANTIVE = (
     "scripts/",
     "tests/",
     ".github/workflows/",
+    ".hugo-version",
     "archetypes/",
     "hugo.toml",
     "Makefile",

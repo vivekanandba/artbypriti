@@ -38,7 +38,7 @@ jobs:
     # Under a minute in every run seen; the default is 6 hours.
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       # Only ever set by a person dispatching the workflow; a schedule has no inputs.
       - name: Canary - fail on purpose
         if: ${{ inputs.canary }}
@@ -53,14 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     # Under 2 min in every run seen, cold build included; the default is 6 hours.
     timeout-minutes: 20
-    env:
-      HUGO_VERSION: 0.147.8
     steps:
-      - uses: actions/checkout@v5
-      - name: Install Hugo CLI
-        run: |
-          wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \
-          && sudo dpkg -i ${{ runner.temp }}/hugo.deb
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       # `make check` runs `make test`, which needs coverage and pytest (#24). Without
       # this the job failed every Monday from 2026-10-12 with "No module named
       # coverage" (tests/unit/test_regressions.py now guards every such job).
@@ -74,7 +68,7 @@ jobs:
         run: make visual
       - name: Upload diffs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: health-visual-diffs
           path: test-results/

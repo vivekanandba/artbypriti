@@ -32,15 +32,9 @@ jobs:
     # Under 1.5 min in every run seen (2026-10-07..11-07); the default is 6 hours.
     timeout-minutes: 20
     runs-on: ubuntu-latest
-    env:
-      HUGO_VERSION: 0.147.8
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
-      - name: Install Hugo CLI
-        run: |
-          wget -O ${{ runner.temp }}/hugo.deb https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_linux-amd64.deb \
-          && sudo dpkg -i ${{ runner.temp }}/hugo.deb
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       # Hugo caches processed image variants (see [caches.images] in hugo.toml).
       # Without this, every deploy regenerates all ~187 variants from scratch.
       # Measured on this runner: 43.8s cold vs 0.35s with the cache restored.
@@ -51,17 +45,17 @@ jobs:
       # cache; a pull_request run writes to a PR-scoped cache but can still read
       # main's. So a cache miss on a branch's first run is expected, not a fault.
       - name: Cache processed images
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ${{ runner.temp }}/hugo_cache
             resources/_gen
-          key: hugo-img-${{ env.HUGO_VERSION }}-${{ hashFiles('content/**/*.jpg', 'content/**/*.jpeg', 'content/**/*.png', 'hugo.toml') }}
+          key: hugo-img-${{ hashFiles('.hugo-version') }}-${{ hashFiles('content/**/*.jpg', 'content/**/*.jpeg', 'content/**/*.png', 'hugo.toml') }}
           restore-keys: |
-            hugo-img-${{ env.HUGO_VERSION }}-
+            hugo-img-${{ hashFiles('.hugo-version') }}-
       - name: Setup Pages
         id: pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
       # Gate the deploy itself, not just pull requests. A direct push to main --
       # or a merge that raced past review -- previously reached production with
       # nothing validating it. Failing here means a broken site is never
@@ -89,7 +83,7 @@ jobs:
       - name: Browser suite on the artifact about to ship
         run: make visual-built
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: ./public
 
@@ -105,10 +99,10 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
       # The step above succeeds when Pages accepts the files. This asks the site itself, and
       # waits out the switchover: pages are cached for ten minutes.
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Check the live site is this build
         run: python3 scripts/check-live.py --build "${{ github.sha }}" --wait 720

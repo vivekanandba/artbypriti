@@ -1,0 +1,2 @@
+# The tool that audits the others, pinned like them: it runs in CI with the same access.
+pip-audit==2.10.1

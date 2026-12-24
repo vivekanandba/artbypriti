@@ -1,0 +1,28 @@
+# Everything here is pinned, so without this nothing would ever move.
+#
+# The commit prefix is what `check-specs.py --diff-base` reads: an update changes workflows, and a
+# change there needs a spec or a recorded reason. "No-Spec: bump x from 1 to 2" is that reason.
+# `cooldown` waits two weeks, by when a compromised release has usually been found.
+#
+# Not covered, because Dependabot cannot read them: .hugo-version, and the gitleaks, shellcheck,
+# bandit and Playwright pins in the Makefile. A @playwright/test update fails
+# test_toolchain_pins.py until the image moves with it, and the baselines may need re-recording.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 14 }
+    commit-message: { prefix: "No-Spec" }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 14 }
+    commit-message: { prefix: "No-Spec" }
+  - package-ecosystem: pip
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 14 }
+    commit-message: { prefix: "No-Spec" }

@@ -31,7 +31,7 @@ jobs:
       group: report-failure-${{ inputs.title }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           sparse-checkout: scripts/report-failure.sh
           sparse-checkout-cone-mode: false

@@ -7,8 +7,11 @@ Playwright image that drifts from the installed @playwright/test is a baseline d
 happen -- and, per the rule's own incidents, one that a tolerance absorbs silently.
 """
 
+import hashlib
 import json
 import re
+import subprocess
+import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -124,3 +127,69 @@ class TestOneBuildPath:
         assert checked is not None, "nothing looks at the live site after a deploy"
         assert published < checked
         assert "github.sha" in lines[checked] and "--wait" in lines[checked]
+
+
+class TestNothingUnpinnedRunsInCI:
+    """Spec 029. A tag can be moved and a download replaced; both then run with the deploy's access."""
+
+    @staticmethod
+    def _lines():
+        for wf in sorted(WORKFLOWS.glob("*.yml")):
+            for n, line in enumerate(wf.read_text(encoding="utf-8").splitlines(), 1):
+                if not line.lstrip().startswith("#"):
+                    yield f"{wf.name}:{n}: {line.strip()}", line
+
+    def test_every_action_is_pinned_to_a_commit(self):
+        uses = [(at, l) for at, l in self._lines() if re.search(r"\buses:", l) and "uses: ./" not in l]
+        assert len(uses) > 5, "found almost no actions; has the workflow layout changed?"
+        loose = [at for at, l in uses if not re.search(r"uses: [\w./-]+@[0-9a-f]{40} # v\d", l)]
+        assert loose == [], "pin to a commit, with the version as a comment:\n" + "\n".join(loose)
+
+    def test_no_workflow_downloads_a_tool_itself(self):
+        found = [at for at, l in self._lines() if re.search(r"\b(wget|curl)\b|HUGO_VERSION", l)]
+        assert found == [], "let make fetch it, which checks the checksum:\n" + "\n".join(found)
+
+    def test_every_pip_install_reads_a_pinned_file(self):
+        installs = [(at, l) for at, l in self._lines() if "pip install" in l]
+        assert installs
+        assert [at for at, l in installs if not re.search(r" -r requirements-\w+\.txt$", l)] == []
+        for f in ROOT.glob("requirements-*.txt"):
+            for line in f.read_text(encoding="utf-8").splitlines():
+                assert not line or line.startswith("#") or re.fullmatch(r"[\w-]+==[\w.]+", line), line
+
+    def test_recorded_checksums_are_whole(self):
+        version, sha = (ROOT / ".hugo-version").read_text(encoding="utf-8").split()
+        assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+        for value in (sha, makefile_var("GITLEAKS_SHA256")):
+            assert re.fullmatch(r"[0-9a-f]{64}", value), value
+
+    def test_dependabot_updates_can_pass_the_intent_gate(self):
+        text = (ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8")
+        assert text.count("package-ecosystem:") == text.count('prefix: "No-Spec"') == 3
+
+
+class TestFetchRelease:
+    """The refusal is the point, so it is what is tested (CON-PROC-006)."""
+
+    @staticmethod
+    def _fetch(tmp_path, sha=None):
+        (tmp_path / "tool").write_text("#!/bin/sh\necho ran\n", encoding="utf-8")
+        archive = tmp_path / "tool.tar.gz"
+        with tarfile.open(archive, "w:gz") as t:
+            t.add(tmp_path / "tool", "tool")
+        sha = sha or hashlib.sha256(archive.read_bytes()).hexdigest()
+        dest = tmp_path / "out" / "tool-1"
+        fetch = str(ROOT / "scripts" / "fetch-release.sh")
+        r = subprocess.run([fetch, archive.as_uri(), sha, "tool", str(dest)], capture_output=True, text=True)
+        return r, dest
+
+    def test_the_recorded_file_is_installed_and_runs(self, tmp_path):
+        r, dest = self._fetch(tmp_path)
+        assert r.returncode == 0, r.stderr
+        assert subprocess.run([str(dest)], capture_output=True, text=True).stdout == "ran\n"
+
+    def test_any_other_file_is_refused_and_nothing_is_installed(self, tmp_path):
+        r, dest = self._fetch(tmp_path, sha="0" * 64)
+        assert r.returncode == 1
+        assert "checksum mismatch" in r.stderr
+        assert not dest.exists()
