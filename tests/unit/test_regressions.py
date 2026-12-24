@@ -79,7 +79,7 @@ class TestGateBugs:
         built = tmp_path / "public" / "olive"; built.mkdir(parents=True)
         (built / "p_hu_1.jpg").write_bytes(jpeg_bytes(577, 1000))
         (built / "index.html").write_text(
-            '<img class="lazyload gallery-single-img" data-src=/olive/p_hu_1.jpg>', encoding="utf-8")
+            '<img class="gallery-single-img" fetchpriority="high" src=/olive/p_hu_1.jpg>', encoding="utf-8")
         co.check_no_upscaling(str(tmp_path / "public"), str(tmp_path / "content"))
         assert co.errors == [], "the artwork page has no fixed slot; it cannot upscale"
 

@@ -8,12 +8,17 @@
   stylesheet declaration beats a non-important inline one. Measured: all 144 card figures across
   three pages and two viewports computed `rgba(0, 0, 0, 0)`. Dropped rather than ported, because
   porting dead markup to a generated stylesheet would have added a request to change nothing.
+
+  Cards stay on lazysizes: with native loading the home page's first painting arrived later (3324 ms
+  against 2680 ms on a throttled phone, spec 028). Without JavaScript lazysizes never runs, so the
+  image is repeated for that case and custom.css hides the one that cannot load.
 */}}
 {{ $gallery := partial "get-gallery.html" . }}
 {{ with $gallery }}
   <a class="card abp-card" href="{{ .page.RelPermalink }}" title="{{ .page.Title }}">
     <figure class="abp-card__figure">
       <img class="lazyload abp-card__img" width="{{ .thumbnail.Width }}" height="{{ .thumbnail.Height }}" data-src="{{ .thumbnail.RelPermalink }}" data-srcset="{{ .srcset }}" data-sizes="(max-width: 640px) 92vw, 600px" alt="{{ .page.Title }}" />
+      <noscript><img loading="lazy" class="abp-card__img" width="{{ .thumbnail.Width }}" height="{{ .thumbnail.Height }}" src="{{ .thumbnail.RelPermalink }}" srcset="{{ .srcset }}" sizes="(max-width: 640px) 92vw, 600px" alt="{{ .page.Title }}" /></noscript>
     </figure>
     <div class="abp-card__caption">
       <h2>{{ .page.Title }}</h2>

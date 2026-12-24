@@ -229,7 +229,7 @@ class TestNoUpscaling:
         content("olive", image="painting.jpg")
         site.add_variant("olive/p_hu_1.jpg", 577)
         site.add_page("olive/index.html",
-                      '<img class="lazyload gallery-single-img" data-src=/olive/p_hu_1.jpg>')
+                      '<img class="gallery-single-img" fetchpriority="high" src=/olive/p_hu_1.jpg>')
         co.check_no_upscaling(str(site.root), str(content.root))
         assert co.errors == []
 
@@ -293,8 +293,18 @@ class TestArtworkFillsItsColumn:
         site.add_variant(f"{slug}/p_hu_1.jpg", served)
         site.add_page(
             f"{slug}/index.html",
-            f'<img class="lazyload gallery-single-img" data-src=/{slug}/p_hu_1.jpg>',
+            f'<img class="gallery-single-img" fetchpriority="high" src=/{slug}/p_hu_1.jpg>',
         )
+
+    @pytest.mark.parametrize("tag", [
+        '<img class="lazyload gallery-single-img" fetchpriority="high" data-src=/olive/p_hu_1.jpg>',
+        '<img class="gallery-single-img" src=/olive/p_hu_1.jpg>',
+    ])
+    def test_a_painting_that_waits_for_a_script_fails(self, co, site, content, tag):
+        self._artwork(site, content, served=1000, master=2000)
+        site.add_page("olive/index.html", tag)
+        co.check_artwork_fills_its_column(str(site.root), str(content.root))
+        assert any("wait for a script" in e for e in co.errors)
 
     def test_narrow_variant_from_a_large_master_fails(self, co, site, content):
         """The exact defect spec 011 fixed: fit-by-longest-edge on a portrait painting."""
@@ -337,9 +347,9 @@ class TestArtworkFillsItsColumn:
         assert co.errors == []
         assert any("0 artwork image(s) checked" in n for n in co.notes)
 
-    def test_images_without_data_src_are_skipped(self, co, site, content):
+    def test_an_image_file_that_is_absent_is_left_to_the_broken_link_check(self, co, site, content):
         content("olive")
-        site.add_page("olive/index.html", '<img class="gallery-single-img" src=/x.jpg>')
+        site.add_page("olive/index.html", '<img class="gallery-single-img" fetchpriority=high src=/x.jpg>')
         co.check_artwork_fills_its_column(str(site.root), str(content.root))
         assert co.errors == []
 
@@ -347,7 +357,7 @@ class TestArtworkFillsItsColumn:
         content("olive", image="painting.jpg")
         site.add_page(
             "olive/index.html",
-            '<img class="lazyload gallery-single-img" data-src=/olive/gone.jpg>',
+            '<img class="gallery-single-img" fetchpriority="high" src=/olive/gone.jpg>',
         )
         co.check_artwork_fills_its_column(str(site.root), str(content.root))
         assert co.errors == []
@@ -389,7 +399,7 @@ class TestMain:
         site.add_page("sitemap.xml", "<loc>https://artbypriti.com/</loc><loc>https://artbypriti.com/olive/</loc>")
         site.add_page("CNAME", "artbypriti.com")
         site.add_page("olive/index.html", complete_head("/olive/") +
-                      jsonld + '<img class="lazyload gallery-single-img" alt=Olive data-src=/olive/p_hu_1.jpg><div class=dimensions>(5 cm X 5 cm)</div>')
+                      jsonld + '<img class="gallery-single-img" fetchpriority="high" alt=Olive src=/olive/p_hu_1.jpg><div class=dimensions>(5 cm X 5 cm)</div>')
         assert self._run(co, site.root, content.root) == 0
 
     def test_missing_built_dir_returns_one(self, co, tmp_path, content, capsys):

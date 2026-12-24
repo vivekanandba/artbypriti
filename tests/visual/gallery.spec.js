@@ -52,6 +52,51 @@ test("artwork lightbox points at a derived variant, never a master", async ({ pa
 // settle() bypasses lazysizes to keep screenshots deterministic, so assert the mechanism is
 // still wired up — otherwise a regression that broke lazy loading for real visitors would
 // pass every visual test.
+// Spec 028. Measured with the image withheld, because that is when the page is first read.
+for (const path of ["/olive/", "/ganesha-with-lines/", "/about/"]) {
+  test(`${path} reserves the painting's space before it arrives`, async ({ page }) => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(/\.jpe?g$/i, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    const img = page.locator("img.gallery-single-img");
+    const measure = () => img.evaluate((i) => {
+      const box = i.getBoundingClientRect();
+      return { arrived: i.naturalWidth > 0, width: Math.round(box.width), height: Math.round(box.height) };
+    });
+
+    const before = await measure();
+    expect(before.arrived, "the image must still be withheld").toBe(false);
+    release();
+    await expect.poll(async () => (await measure()).arrived).toBe(true);
+    const after = await measure();
+    expect([before.width, before.height]).toEqual([after.width, after.height]);
+  });
+}
+
+// Spec 028. The painting is named in the HTML, so it needs no script and its space is reserved.
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("an artwork page shows its painting", async ({ page }) => {
+    await page.goto("/olive/");
+    await expect.poll(() => page.locator("img.gallery-single-img").evaluate((i) => i.naturalWidth))
+      .toBeGreaterThan(0);
+  });
+
+  test("the home page shows one painting per card", async ({ page }) => {
+    await page.goto("/");
+    const cards = page.locator("section.galleries a.abp-card");
+    const shown = cards.locator("img:visible");
+    expect(await cards.count()).toBeGreaterThan(0);
+    await expect(shown, "the image that cannot load must take no space").toHaveCount(await cards.count());
+    await expect.poll(() => shown.first().evaluate((i) => i.naturalWidth)).toBeGreaterThan(0);
+  });
+});
+
 test("gallery images are lazy-loading, not eagerly inlined", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   // Every gallery image must ship deferred (data-src). Note we cannot assert the absence of
