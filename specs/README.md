@@ -29,7 +29,8 @@ below.
 | [027](./027-live-after-deploy/) | The live site is checked after every deploy | Implemented | PR #48 |
 | [028](./028-paintings-sooner/) | Paintings appear sooner, and without JavaScript | Implemented | PR #49 |
 | [029](./029-pinned-supply-chain/) | Everything CI runs is pinned and checked | Implemented | PR #50 |
-| [030](./030-current-hugo/) | A current Hugo, without a Sass compiler | In review | this PR |
+| [030](./030-current-hugo/) | A current Hugo, without a Sass compiler | Implemented | PR #56 |
+| [031](./031-found-and-shared/) | Easier to find, better when shared | In review | this PR |
 
 **Three numbering notes, recorded rather than tidied away:**
 
