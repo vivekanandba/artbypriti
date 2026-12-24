@@ -27,6 +27,7 @@ This copy **diverges from upstream v4.9.0**. Full list, from
 | `layouts/partials/album-card.html` | Flex centring, `max-width: 600px`; removed the album/photo count line |
 | `layouts/partials/header.html` | Always links to home; dropped the `.Parent` back-button branch |
 | `layouts/partials/gallery.html` | Single-image centred layout — **but see the warning below** |
+| `layouts/_default/{baseof.html,rss.xml,sitemap.xml}`, `layouts/partials/opengraph.html` | `LanguageCode` renamed to `Locale`, as Hugo 0.158 requires (`specs/030-current-hugo`) |
 | `exampleSite/**` | Upstream demo images deleted (~9 MB of unsplash JPEGs) |
 
 Regenerate that list any time with:
@@ -56,8 +57,11 @@ theme's own copies:
   (`specs/006-image-resolution`).
 - `layouts/partials/album-card.html` — **shadows the theme's copy.** Same as the theme's
   locally-modified version plus `data-srcset`/`data-sizes`, which lazysizes unveils.
-- `assets/css/custom.css` — the site's visual identity. It reaches the page because the theme's
-  `assets/css/main.scss` does `@import "custom"`, *not* via any `<link>` tag.
+- `assets/css/main.css` — **replaces the theme's `main.scss`.** Same imports, bundled by Hugo's own
+  `css.Build`, because Hugo 0.170 dropped its Sass compiler. The theme's `_*.scss` files are plain
+  nested CSS and are used as they are; a theme update that starts using Sass would break the build.
+- `assets/css/custom.css` — the site's visual identity. It reaches the page because
+  `assets/css/main.css` imports it, *not* via any `<link>` tag.
 
 > **Two more files are now shadowed.** As with `gallery.html`, the theme's own
 > `get-gallery.html` and `album-card.html` are dead code: the root copies win at build time.

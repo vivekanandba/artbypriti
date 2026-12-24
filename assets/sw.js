@@ -3,7 +3,7 @@
 // A gallery is a content site, not an app, and that changes the strategy.
 //
 // Nothing is precached beyond the manifest and the icons. Hugo fingerprints the
-// stylesheet and script (/css/main.min.<hash>.css), so a hand-written precache
+// stylesheet and script (/css/main.<hash>.css), so a hand-written precache
 // list would name files that stop existing at the next deploy — and this worker
 // is a static file, with no build step to substitute the hashes into it.
 //

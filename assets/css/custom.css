@@ -85,7 +85,7 @@ hgroup p {
 /* Single-artwork layout: centring and sizing.
    Moved here verbatim from an inline <style> block in layouts/partials/gallery.html,
    which emitted these rules into the body of every page. Ordering is unchanged:
-   main.scss imports this file last, so these still win over the theme's rules. */
+   main.css imports this file last, so these still win over the theme's rules. */
 .gallery-single-centered {
   display: flex;
   flex-direction: column;
