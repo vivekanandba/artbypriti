@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Hugo caches processed image variants (see [caches.images] in hugo.toml).
       # Without this, every deploy regenerates all ~187 variants from scratch.
       # Measured on this runner: 43.8s cold vs 0.35s with the cache restored.
@@ -45,7 +45,7 @@ jobs:
       # cache; a pull_request run writes to a PR-scoped cache but can still read
       # main's. So a cache miss on a branch's first run is expected, not a fault.
       - name: Cache processed images
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ runner.temp }}/hugo_cache
@@ -103,6 +103,6 @@ jobs:
       # The step above succeeds when Pages accepts the files. This asks the site itself, and
       # waits out the switchover: pages are cached for ten minutes.
       - name: Checkout
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Check the live site is this build
         run: python3 scripts/check-live.py --build "${{ github.sha }}" --wait 720
