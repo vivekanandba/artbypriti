@@ -68,7 +68,7 @@ make new SLUG=my-painting      # scaffold an artwork bundle
 | --- | --- |
 | `content/<slug>/` | One artwork per directory: `index.md` + its image |
 | `layouts/` | Overrides that win over the theme — edit here, not in the theme |
-| `assets/css/custom.css` | The site's visual identity. Reaches the page via `@import "custom"` in the theme's `main.scss`, **not** a `<link>` tag |
+| `assets/css/custom.css` | The site's visual identity. Reaches the page via `@import` in `assets/css/main.css`, **not** a `<link>` tag |
 | `themes/gallery/` | **Vendored** (not a submodule) — see `themes/gallery/UPSTREAM.md` before touching it |
 | `scripts/` | `check-content.py` validates inputs, `check-output.py` validates the built site |
 | `tests/visual/` | Playwright specs and committed screenshot baselines |

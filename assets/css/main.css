@@ -1,0 +1,22 @@
+/* The theme's main.scss, bundled by Hugo itself. Hugo 0.170 dropped its Sass compiler, and these
+   files never used Sass: they are plain nested CSS with a .scss name (spec 030). */
+@import "_normalize.scss";
+@import "_colors.scss";
+@import "_styles.scss";
+@import "photoswipe/photoswipe.css";
+@import "photoswipe/photoswipe-dynamic-caption-plugin.css";
+@import "custom.css";
+
+.lazyload,
+.lazyloading {
+  opacity: 0;
+}
+
+.lazyloaded {
+  opacity: 1;
+  transition: opacity 300ms;
+}
+
+img.lazyload:not([src]) {
+  visibility: hidden;
+}

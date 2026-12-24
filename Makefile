@@ -33,7 +33,7 @@ HUGO_VERSION := $(word 1,$(shell cat .hugo-version))
 HUGO_SHA256  := $(word 2,$(shell cat .hugo-version))
 HUGO_BIN     := .tools/hugo-$(HUGO_VERSION)
 HUGO         ?= $(HUGO_BIN)
-HUGO_URL     := https://github.com/gohugoio/hugo/releases/download/v$(HUGO_VERSION)/hugo_extended_$(HUGO_VERSION)_linux-amd64.tar.gz
+HUGO_URL     := https://github.com/gohugoio/hugo/releases/download/v$(HUGO_VERSION)/hugo_$(HUGO_VERSION)_linux-amd64.tar.gz
 # Only our own copy is something make can fetch; HUGO=hugo is found on PATH.
 HUGO_DEP     := $(filter $(HUGO_BIN),$(HUGO))
 

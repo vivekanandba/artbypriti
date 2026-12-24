@@ -18,7 +18,9 @@
     {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .Permalink $.Site.Title | safeHTML }}
   {{ end -}}
   {{ partial "opengraph.html" . }}
-  {{ $css := resources.Get "/css/main.scss" | toCSS | minify | fingerprint }}
+  {{- /* These versions predate CSS nesting, so it is flattened and older browsers still get the styles. */}}
+  {{ $cssOptions := dict "minify" true "loaders" (dict ".scss" "css") "target" (slice "chrome100" "firefox100" "safari15") }}
+  {{ $css := resources.Get "css/main.css" | css.Build $cssOptions | fingerprint }}
   <link rel="stylesheet" href="{{ $css.RelPermalink }}" />
   {{ $params := dict
     "closeTitle" (i18n "closeTitle")

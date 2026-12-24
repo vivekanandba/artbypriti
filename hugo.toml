@@ -1,5 +1,5 @@
 baseURL = 'https://artbypriti.com/'
-languageCode = 'en-us'
+locale = 'en-us'
 title = 'Art by Priti'
 theme = 'gallery'
 enableRobotsTXT = true
@@ -30,8 +30,9 @@ timeout = "180s"
   # Hugo defaults to quality 75 with the "Box" resample filter. Both trade fidelity
   # for speed, which is the wrong trade for an art gallery: the delivered 1600px
   # image at q75 measures ~30dB PSNR against the same image at q92.
-  quality = 82
   resampleFilter = "CatmullRom"
+  [imaging.jpeg]
+    quality = 82
   [imaging.exif]
     # Sources are photographs of paintings; don't republish GPS coordinates.
     disableLatLong = true
@@ -44,4 +45,4 @@ timeout = "180s"
 
 [module]
   [module.hugoVersion]
-    min = "0.128.0"
+    min = "0.163.0"

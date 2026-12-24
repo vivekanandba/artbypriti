@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-24
 
-**Status**: In review
+**Status**: Implemented — PR #50
 
 ## Problem
 
