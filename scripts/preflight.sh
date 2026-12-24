@@ -48,7 +48,11 @@ python3 scripts/check-output.py public || fail "built-site assertions"
 
 step "visual"
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-  make visual >/dev/null 2>&1 || fail "visual regression — run 'make visual' to see the diffs"
+  if ! browser="$(make visual 2>&1)"; then
+    # The failures are at the end, among the request log. "Blocked" alone does not say by what.
+    printf '%s\n' "$browser" | grep -v '^\[WebServer\]' | tail -40
+    fail "browser suite — the failures are listed above"
+  fi
   [ "$FAILED" = 0 ] && printf '  screenshots match the committed baselines\n'
 else
   printf '  skipped: Docker not available (CI still runs it)\n'

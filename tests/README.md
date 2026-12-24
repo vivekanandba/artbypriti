@@ -24,6 +24,10 @@ Five gates, all runnable locally and all run by CI on every pull request. Spec:
 | `journeys.spec.js` | The click-through and the 404 page |
 | `helpers.js` | `settle()` — shared, because its comment records a real investigation and a copy would drift |
 
+**The live site is checked too**, by `make live`: every Monday, and at the end of every deploy, where
+`--build <commit> --wait 720` keeps asking until visitors are served the version just published
+([spec 027](../specs/027-live-after-deploy/spec.md)).
+
 **axe is necessary, not sufficient.** `alt=""` on a painting passes every WCAG rule — an empty alt
 marks an image *decorative*, which is right in general and wrong where the image is the whole page.
 Proven by planting it and watching axe stay green. That is why the accessible name is also asserted

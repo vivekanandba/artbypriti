@@ -95,7 +95,8 @@ jobs:
 
   # Deployment job
   deploy:
-    timeout-minutes: 10
+    # The live check below waits up to 12 minutes for the new version.
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -105,3 +106,9 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+      # The step above succeeds when Pages accepts the files. This asks the site itself, and
+      # waits out the switchover: pages are cached for ten minutes.
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Check the live site is this build
+        run: python3 scripts/check-live.py --build "${{ github.sha }}" --wait 720
