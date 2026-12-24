@@ -4,7 +4,7 @@
   "description": "Test tooling only. The published site has no runtime dependencies (spec NFR-003).",
   "scripts": {
     "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots"
+    "test:visual:update": "playwright test --update-snapshots=all"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

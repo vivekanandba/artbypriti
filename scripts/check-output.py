@@ -17,6 +17,7 @@ import os
 import re
 import sys
 import urllib.parse
+from html.parser import HTMLParser
 from urllib.parse import urlparse, unquote
 
 # Principle IV: the deployed site stays under 40MB. It is ~28MB today.
@@ -489,6 +490,160 @@ def check_style_csp_matches_the_markup(built):
         notes.append(f"{policed} page(s) declare a strict style-src and carry no inline style")
 
 
+class _Tags(HTMLParser):
+    """Every start tag on a page, as (name, attributes).
+
+    A real parser rather than a pattern: Hugo's minifier drops attribute quotes when it can and
+    keeps them when it cannot, and incident #20 was a pattern that knew only one spelling.
+    """
+
+    def __init__(self, html):
+        super().__init__()
+        self.tags = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, {k: v or "" for k, v in attrs}))
+
+
+def built_pages(built):
+    """(path relative to the site root, start tags) for every built HTML page."""
+    for dp, _, fns in sorted(os.walk(built)):
+        for fn in sorted(fns):
+            if fn.endswith(".html"):
+                path = os.path.join(dp, fn)
+                with open(path, encoding="utf-8", errors="replace") as fh:
+                    yield os.path.relpath(path, built), _Tags(fh.read()).tags
+
+
+def attr_values(tags, element, attr, **where):
+    return [a.get(attr, "") for t, a in tags
+            if t == element and all(a.get(k.replace("_", "-"), "").lower() == v for k, v in where.items())]
+
+
+def report(label, problems, ok):
+    for p in problems[:5]:
+        errors.append(f"{label}: {p}")
+    if len(problems) > 5:
+        errors.append(f"{label}: …and {len(problems) - 5} more")
+    if not problems:
+        notes.append(ok)
+
+
+# The policy every page must declare (specs 010 and 020). Exact values, because both markup
+# checks below only look at pages that already declare a strict policy: until spec 026, deleting
+# the policy from all 60 pages left them with nothing to check and the build stayed green.
+REQUIRED_CSP = {
+    "default-src": "'self'",
+    "script-src": "'self'",
+    "style-src": "'self'",
+    "object-src": "'none'",
+    "base-uri": "'self'",
+}
+
+
+def check_every_page_is_complete(built):
+    """Every page has content, the strict policy, and the head tags search and sharing rely on.
+
+    None of these is visible when it goes missing, so nothing else on this list would notice.
+    """
+    problems, pages = [], 0
+    for rel, tags in built_pages(built):
+        pages += 1
+        if not tags:
+            problems.append(f"{rel} is empty")
+            continue
+        policies = attr_values(tags, "meta", "content", http_equiv="content-security-policy")
+        if len(policies) != 1:
+            problems.append(f"{rel} declares {len(policies)} Content-Security-Policy tags, expected 1")
+        else:
+            declared = dict((d.split(None, 1) + [""])[:2] for d in policies[0].split(";") if d.strip())
+            for name, want in REQUIRED_CSP.items():
+                got = declared.get(name)
+                if got is None or got.strip() != want:
+                    problems.append(f"{rel} declares {name} {got!r}, expected {want}")
+        if not any(attr_values(tags, "link", "href", rel="canonical")):
+            problems.append(f"{rel} has no canonical link")
+        if not any(v.strip() for v in attr_values(tags, "meta", "content", name="description")):
+            problems.append(f"{rel} has no description")
+    report("page", problems, f"{pages} page(s) carry the strict policy, a canonical link and a description")
+
+
+PAINTING_CLASSES = {"abp-card__img", "gallery-single-img"}
+
+
+def check_paintings_are_named(built):
+    """Every painting has a non-empty alt.
+
+    axe-core passes `alt=""` because that marks an image decorative, which is right in general and
+    wrong where the image is the page (CON-VER-013). The browser suite asserts this on three
+    pages; this covers all of them.
+    """
+    problems, paintings = [], 0
+    for rel, tags in built_pages(built):
+        for t, a in tags:
+            if t == "img" and PAINTING_CLASSES & set(a.get("class", "").split()):
+                paintings += 1
+                if not a.get("alt", "").strip():
+                    problems.append(f"{rel} shows a painting with no alt text")
+    report("painting", problems, f"{paintings} painting(s) have alt text")
+
+
+def check_shared_image(built, artworks):
+    """The home page and every artwork page name an image for link previews, and it is published."""
+    problems = []
+    for slug in ["", *sorted(artworks)]:
+        rel = os.path.join(slug, "index.html")
+        path = os.path.join(built, rel)
+        if not os.path.isfile(path):
+            continue  # reported by check_artwork_pages / check_expected_files
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            images = attr_values(_Tags(fh.read()).tags, "meta", "content", property="og:image")
+        if len(images) != 1:
+            problems.append(f"{rel} names {len(images)} og:image, expected 1")
+        elif not os.path.isfile(os.path.join(built, unquote(urlparse(images[0]).path).lstrip("/"))):
+            problems.append(f"{rel} names {images[0]}, which is not in the built site")
+    report("link preview", problems, f"{len(artworks) + 1} link preview image(s) resolve")
+
+
+def check_findable(built, artworks):
+    """Search engines can find every painting, at the address the site is served from."""
+    problems = []
+    sitemap = os.path.join(built, "sitemap.xml")
+    listed = set()
+    if os.path.isfile(sitemap):  # its absence is reported by check_expected_files
+        with open(sitemap, encoding="utf-8") as fh:
+            listed = {urlparse(u).path for u in re.findall(r"<loc>([^<]+)</loc>", fh.read())}
+        for path in ["/", *(f"/{slug}/" for slug in sorted(artworks))]:
+            if path not in listed:
+                problems.append(f"sitemap.xml does not list {path}")
+        for path in sorted(listed):
+            if not os.path.isfile(os.path.join(built, path.lstrip("/"), "index.html")):
+                problems.append(f"sitemap.xml lists {path}, which is not in the built site")
+
+    home_host = None
+    for rel, tags in built_pages(built):
+        if rel == "index.html":
+            home_host = urlparse(next(iter(attr_values(tags, "link", "href", rel="canonical")), "")).netloc
+        robots = " ".join(attr_values(tags, "meta", "content", name="robots")).lower()
+        path = "/" + rel[: -len("index.html")] if rel.endswith("index.html") else "/" + rel
+        # A private page is left out of the sitemap by the theme, so noindex AND listed is a
+        # contradiction rather than a choice.
+        if "noindex" in robots and path in listed:
+            problems.append(f"{rel} asks not to be indexed while sitemap.xml lists it")
+
+    # GitHub Pages drops the custom domain when a deploy arrives without this file.
+    cname = os.path.join(built, "CNAME")
+    if not os.path.isfile(cname):
+        problems.append("CNAME is missing, so the site would lose its domain")
+    else:
+        with open(cname, encoding="utf-8") as fh:
+            domain = fh.read().strip()
+        if domain != home_host:
+            problems.append(f"CNAME says {domain!r} but the home page's canonical host is {home_host!r}")
+    report("findability", problems, f"{len(listed)} sitemap entries resolve; CNAME matches the canonical host")
+
+
 def check_expected_files(built):
     for rel in ("index.html", "about/index.html", "request/index.html", "sitemap.xml", "robots.txt"):
         if not os.path.exists(os.path.join(built, rel)):
@@ -607,8 +762,12 @@ def check_internal_links(built):
                 continue
             page = os.path.join(dp, fn)
             html = open(page, encoding="utf-8", errors="replace").read()
-            for m in re.finditer(r'(?:href|src|data-src)=["\']?([^"\'> ]+)', html):
-                url = m.group(1)
+            urls = re.findall(r'(?:href|src|data-src)=["\']?([^"\'> ]+)', html)
+            # Every candidate in a srcset, not only the fallback: a phone picks one of these, so a
+            # missing 900px variant is a blank painting on some screens and fine on this one.
+            for candidates in re.findall(r'srcset=(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))', html):
+                urls += [c.split()[0] for c in "".join(candidates).split(",") if c.strip()]
+            for url in urls:
                 if url.startswith(("http://", "https://", "mailto:", "#", "data:", "//")):
                     continue
                 checked += 1
@@ -646,6 +805,10 @@ def main():
     check_artwork_fills_its_column(built, content)
     check_csp_matches_the_markup(built)
     check_style_csp_matches_the_markup(built)
+    check_every_page_is_complete(built)
+    check_paintings_are_named(built)
+    check_shared_image(built, artworks)
+    check_findable(built, artworks)
     check_expected_files(built)
     check_installable(built)
     check_internal_links(built)

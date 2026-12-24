@@ -50,6 +50,16 @@ INSTALLABLE_PAGE = (
 )
 
 
+def complete_head(path):
+    """The head every shipped page carries: strict policy, canonical, description, link preview."""
+    return (
+        "<meta http-equiv=Content-Security-Policy content=\"default-src 'self'; script-src 'self'; "
+        "style-src 'self'; object-src 'none'; base-uri 'self'\">"
+        f"<link rel=canonical href=https://artbypriti.com{path}><meta name=description content=Paintings>"
+        '<meta property="og:image" content="https://artbypriti.com/olive/p_hu_1.jpg">'
+    )
+
+
 @pytest.fixture
 def site(tmp_path):
     root = tmp_path / "public"
@@ -370,8 +380,16 @@ class TestMain:
         # A clean artwork page now carries its structured data too (spec 023).
         jsonld = ('<script type=application/ld+json>{"@type":"VisualArtwork","name":"Olive",'
                   '"creator":{"name":"Priti Ghatlia"},"image":"https://x.test/olive/p_hu_1.jpg"}</script>')
-        site.add_page("olive/index.html",
-                      jsonld + '<img class="lazyload gallery-single-img" data-src=/olive/p_hu_1.jpg><div class=dimensions>(5 cm X 5 cm)</div>')
+        # ...and every page a complete head, a named painting and a sitemap entry (spec 026).
+        site.add_page("index.html", complete_head("/") + "<link rel=manifest href=/manifest.webmanifest>"
+                      "<script src=/js/register.js data-sw-url=/sw.js></script>")
+        site.add_page("js/register.js", "navigator.serviceWorker.register('/sw.js')")
+        for page in ("about", "request"):
+            site.add_page(f"{page}/index.html", complete_head(f"/{page}/"))
+        site.add_page("sitemap.xml", "<loc>https://artbypriti.com/</loc><loc>https://artbypriti.com/olive/</loc>")
+        site.add_page("CNAME", "artbypriti.com")
+        site.add_page("olive/index.html", complete_head("/olive/") +
+                      jsonld + '<img class="lazyload gallery-single-img" alt=Olive data-src=/olive/p_hu_1.jpg><div class=dimensions>(5 cm X 5 cm)</div>')
         assert self._run(co, site.root, content.root) == 0
 
     def test_missing_built_dir_returns_one(self, co, tmp_path, content, capsys):
@@ -473,7 +491,8 @@ class TestCspVersusMarkup:
         assert any("inline <script>" in e for e in co.errors)
 
     def test_empty_pages_are_skipped(self, co, site):
-        site.add_page("categories/index.html", "")
+        """check_every_page_is_complete reports them (spec 026)."""
+        site.add_page("blank/index.html", "")
         co.check_csp_matches_the_markup(str(site.root))
         assert co.errors == []
 

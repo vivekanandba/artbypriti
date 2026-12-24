@@ -4,6 +4,11 @@ title = 'Art by Priti'
 theme = 'gallery'
 enableRobotsTXT = true
 
+# No /categories/ index. The theme blanks its template on purpose, so the site published an empty
+# page and listed it in the sitemap. Each category's own page (/categories/mosaic/) is a "term",
+# not a "taxonomy", and still builds.
+disableKinds = ["taxonomy"]
+
 # Image processing runs during page rendering, and a cold build (no cached
 # variants) takes ~200s. The default 60s render timeout leaves no headroom.
 timeout = "180s"
