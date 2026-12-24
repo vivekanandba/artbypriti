@@ -272,7 +272,7 @@ def check_artwork_fills_its_column(built, content_dir="content"):
     15 months (spec 006), which is why this is a gate and not a note.
     """
     masters = master_widths(content_dir)
-    short, too_small, unknown, checked, matched = [], [], [], 0, 0
+    short, too_small, unknown, late, checked, matched = [], [], [], [], 0, 0
 
     for dp, _, fns in os.walk(built):
         for fn in fns:
@@ -284,7 +284,9 @@ def check_artwork_fills_its_column(built, content_dir="content"):
                 if "gallery-single-img" not in class_tokens(tag):
                     continue
                 matched += 1
-                m = re.search(r'data-src=["\']?([^"\'> ]+)', tag)
+                if not re.search(r'\ssrc=', tag) or not re.search(r'\sfetchpriority=["\']?high\b', tag):
+                    late.append(os.path.relpath(page, built))
+                m = re.search(r'\s(?:data-)?src=["\']?([^"\'> ]+)', tag)
                 if not m:
                     continue
                 served = image_size(os.path.join(built, m.group(1).lstrip("/")))
@@ -309,6 +311,11 @@ def check_artwork_fills_its_column(built, content_dir="content"):
                 else:
                     short.append(where)
 
+    if late:
+        errors.append(
+            f"{len(late)} artwork page(s) make the painting wait for a script (spec 028): the image "
+            f"needs a plain src and fetchpriority=high: " + ", ".join(late[:3])
+        )
     for s in short:
         errors.append(
             f"artwork under-fills its column: {s} — size it by width, not longest edge"
@@ -351,7 +358,7 @@ def check_no_upscaling(built, content_dir="content"):
             # An independent count of cards, so "matched nothing" can be told from "no grid".
             cards += sum(1 for a in re.findall(r"<a\b[^>]*>", html) if "card" in class_tokens(a))
             for tag in re.findall(r"<img\b[^>]*>", html):
-                m = re.search(r'data-src=["\']?([^"\'> ]+)', tag)
+                m = re.search(r'\s(?:data-)?src=["\']?([^"\'> ]+)', tag)
                 if not m:
                     continue
                 classes = class_tokens(tag)

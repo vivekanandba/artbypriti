@@ -103,12 +103,13 @@ hgroup p {
   max-width: 1000px;
   margin: 0 auto;
 }
+/* No `width` here: the tag's own width reserves the space before the image arrives. `width: 100%`
+   of a figure that shrink-wraps the image is zero until then, and the page jumped (spec 028). */
 .gallery-single-img {
   display: block;
   margin: 0 auto;
-  width: 100%;
   height: auto;
-  max-width: 1000px;
+  max-width: 100%;
   cursor: pointer;
 }
 .dimensions {
@@ -143,6 +144,12 @@ hgroup p {
   width: 100%;
   height: auto;
   max-width: 600px;
+}
+/* Without JavaScript this image never loads; the <noscript> copy beside it does (spec 028). */
+@media (scripting: none) {
+  .card.abp-card .abp-card__img.lazyload {
+    display: none;
+  }
 }
 .card.abp-card > .abp-card__caption {
   text-align: center;

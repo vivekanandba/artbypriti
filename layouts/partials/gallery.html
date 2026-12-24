@@ -39,9 +39,12 @@
       {{ if gt $full.Width $thumbnail.Width }}
         {{ $srcset = $srcset | append (printf "%s %dw" $full.RelPermalink $full.Width) }}
       {{ end }}
+      {{/* The painting is what the visitor came for, so the HTML names it and asks for it first
+           (spec 028). Behind lazysizes it waited for the script, and the page jumped when it
+           arrived. */}}
       <a class="gallery-item" href="{{ $full.RelPermalink }}" data-pswp-src="{{ $full.RelPermalink }}" data-pswp-width="{{ $full.Width }}" data-pswp-height="{{ $full.Height }}" data-pswp-caption="{{ $.Params.dimensions }}" title="{{ $.Title }}" itemscope itemtype="https://schema.org/ImageObject">
         <figure class="gallery-single-figure">
-          <img class="lazyload gallery-single-img" width="{{ $thumbnail.Width }}" height="{{ $thumbnail.Height }}" data-src="{{ $thumbnail.RelPermalink }}" data-srcset="{{ delimit $srcset `, ` }}" data-sizes="(max-width: {{ $thumbnail.Width }}px) 100vw, {{ $thumbnail.Width }}px" alt="{{ $.Title }}" />
+          <img class="gallery-single-img" fetchpriority="high" width="{{ $thumbnail.Width }}" height="{{ $thumbnail.Height }}" src="{{ $thumbnail.RelPermalink }}" srcset="{{ delimit $srcset `, ` }}" sizes="(max-width: {{ $thumbnail.Width }}px) 100vw, {{ $thumbnail.Width }}px" alt="{{ $.Title }}" />
         </figure>
       </a>
       {{ with $.Params.dimensions }}

@@ -26,7 +26,8 @@ below.
 | [022](./022-spec-status/) | A spec says whether it shipped | Implemented | PR #43 |
 | [023](./023-structured-data/) | Artwork structured data | Implemented | PR #44 |
 | [026](./026-gates-that-cannot-fail/) | Checks that could not fail | Implemented | PR #47 |
-| [027](./027-live-after-deploy/) | The live site is checked after every deploy | In review | this PR |
+| [027](./027-live-after-deploy/) | The live site is checked after every deploy | Implemented | PR #48 |
+| [028](./028-paintings-sooner/) | Paintings appear sooner, and without JavaScript | In review | this PR |
 
 **Three numbering notes, recorded rather than tidied away:**
 
