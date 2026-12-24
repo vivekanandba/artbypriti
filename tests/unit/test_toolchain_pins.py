@@ -115,3 +115,12 @@ class TestOneBuildPath:
         m = re.search(r"^visual-built:(.*)$", text, re.MULTILINE)
         assert m, "Makefile has no visual-built target"
         assert "build" not in m.group(1).split("##")[0]
+
+    def test_deploy_checks_the_live_site_is_the_build_it_published(self):
+        """CON-COV-001: after deploying, assert the running version equals the one just built."""
+        lines = self._lines("hugo.yml")
+        at = lambda pat: next((i for i, l in enumerate(lines) if re.search(pat, l)), None)
+        published, checked = at(r"actions/deploy-pages"), at(r"check-live\.py .*--build")
+        assert checked is not None, "nothing looks at the live site after a deploy"
+        assert published < checked
+        assert "github.sha" in lines[checked] and "--wait" in lines[checked]

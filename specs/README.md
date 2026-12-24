@@ -25,7 +25,8 @@ below.
 | [020](./020-strict-style-src/) | A strict style policy | Implemented | PR #41 |
 | [022](./022-spec-status/) | A spec says whether it shipped | Implemented | PR #43 |
 | [023](./023-structured-data/) | Artwork structured data | Implemented | PR #44 |
-| [026](./026-gates-that-cannot-fail/) | Checks that could not fail | In review | this PR |
+| [026](./026-gates-that-cannot-fail/) | Checks that could not fail | Implemented | PR #47 |
+| [027](./027-live-after-deploy/) | The live site is checked after every deploy | In review | this PR |
 
 **Three numbering notes, recorded rather than tidied away:**
 

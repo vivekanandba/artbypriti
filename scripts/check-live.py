@@ -5,9 +5,14 @@ Every other gate here is triggered by a commit. Nothing notices decay: a certifi
 expiring, DNS moving, an external link rotting, a deploy that quietly stopped happening.
 This runs on a schedule and checks the deployed site rather than the repository.
 
-Usage:  python3 scripts/check-live.py [base_url]
+It also runs at the end of every deploy, with --build naming what was just published: a green
+"deploy" step means the host accepted the files, not that visitors are being served them.
+
+Usage:  python3 scripts/check-live.py [base_url] [--build ID] [--wait SECONDS]
 Exit:   0 = healthy (warnings allowed), 1 = something is wrong
 """
+import argparse
+import html
 import re
 import sys
 import time
@@ -20,6 +25,15 @@ PAGES = ["/", "/about/", "/request/", "/olive/", "/categories/acrylic-on-canvas/
 ARCHIVE = "https://github.com/vivekanandba/artbypriti/tree/legacy-archive/legacy"
 # The masters were removed from the payload; if one is reachable again, publishResources regressed.
 MUST_404 = "/olive/Olive.jpg"
+
+# The same values check-output.py holds the build to (test_check_live.py asserts they agree).
+REQUIRED_CSP = {
+    "default-src": "'self'",
+    "script-src": "'self'",
+    "style-src": "'self'",
+    "object-src": "'none'",
+    "base-uri": "'self'",
+}
 
 errors, warnings, notes = [], [], []
 
@@ -53,16 +67,42 @@ def fetch(url, tries=3):
     return None, str(last).encode()
 
 
-def main(base=None):
-    # Read argv here, not at import. Parsing it at module level meant importing this file
-    # from a test runner picked up the runner's own arguments as the site URL, every request
-    # then failed URL construction, and the retry backoff slept for real -- minutes per test.
-    base = (base or (sys.argv[1] if len(sys.argv) > 1 else DEFAULT_BASE)).rstrip("/")
-    for path in PAGES:
-        code, _ = fetch(base + path)
-        if code != 200:
-            errors.append(f"{base}{path} returned {code}")
-    if not errors:
+def check_policy(body):
+    """Hold the running site to the policy, value by value (CON-SEC-004, spec 020).
+
+    A substring is not enough: "script-src 'self' 'unsafe-inline'" contains "script-src 'self'".
+    GitHub Pages cannot send real headers, so what is assertable is the meta tag -- and the gap
+    is recorded in docs/security.md rather than left implicit.
+    """
+    text = html.unescape(body.decode("utf-8", "replace"))
+    m = re.search(r'Content-Security-Policy["\']?\s+content="([^"]*)"', text)
+    if not m:
+        errors.append("the live home page sends no Content-Security-Policy")
+        return
+    declared = {d.split()[0]: " ".join(d.split()[1:]) for d in m.group(1).split(";") if d.strip()}
+    loose = [f"{name} is {declared.get(name)!r}, expected {want}"
+             for name, want in REQUIRED_CSP.items() if declared.get(name) != want]
+    if loose:
+        errors.append("the live CSP is not the one we ship: " + "; ".join(loose))
+    else:
+        notes.append("live CSP is the strict policy")
+
+
+def check_site(base, build=None):
+    if build:
+        # The worker's cache is named after the build (assets/sw.js), so it says which one is live.
+        code, body = fetch(f"{base}/sw.js")
+        m = re.search(rb'const CACHE = "artbypriti-([^"]+)"', body or b"")
+        live = m.group(1).decode() if m else None
+        if live != build:
+            errors.append(f"the live site is build {live} (sw.js returned {code}), expected {build}")
+        else:
+            notes.append(f"the live site is build {build}")
+
+    codes = {path: fetch(base + path)[0] for path in PAGES}
+    dead = [f"{base}{path} returned {code}" for path, code in codes.items() if code != 200]
+    errors.extend(dead)
+    if not dead:
         notes.append(f"{len(PAGES)} key pages return 200")
 
     code, _ = fetch(base + MUST_404)
@@ -70,6 +110,9 @@ def main(base=None):
         errors.append(
             f"{base}{MUST_404} is reachable — a full-resolution master is being published again"
         )
+    elif code != 404:
+        # A timeout or a 503 is not evidence that the master is absent (CON-VER-005).
+        errors.append(f"could not tell whether {base}{MUST_404} is published (returned {code})")
     else:
         notes.append("full-resolution masters are not published")
 
@@ -79,30 +122,36 @@ def main(base=None):
     else:
         notes.append("legacy archive still resolves")
 
-    # CON-SEC-004: the headers a deployed project sends must be asserted against the
-    # RUNNING site, not just present in a template. GitHub Pages cannot send real headers,
-    # so what is assertable is the meta-tag policy -- and the gap is recorded in
-    # docs/security.md rather than left implicit.
     code, body = fetch(base + "/")
     if code == 200:
-        if b"Content-Security-Policy" not in body:
-            errors.append("the live home page sends no Content-Security-Policy")
-        elif b"script-src 'self'" not in body and b"script-src &#39;self&#39;" not in body:
-            warnings.append("the live CSP no longer restricts script-src to 'self'")
-        else:
-            notes.append("live CSP present and script-src is restricted to 'self'")
-            # Spec 020 made style-src strict too. Asserted on the running site, because a
-            # policy that regressed to 'unsafe-inline' still "has a CSP" and would pass above.
-            m = re.search(rb"style-src([^;\"]*)", body)
-            if not m:
-                warnings.append("the live CSP declares no style-src")
-            elif b"unsafe-inline" in m.group(1):
-                warnings.append("the live CSP allows inline styles again ('unsafe-inline' in style-src)")
-            else:
-                notes.append("live style-src is strict (no 'unsafe-inline')")
+        check_policy(body)
+        if b"_hu_" not in body:
+            warnings.append("home page served no processed image variants — check the gallery rendered")
 
-    if code == 200 and b"_hu_" not in body:
-        warnings.append("home page served no processed image variants — check the gallery rendered")
+
+def main(argv=None):
+    # Read argv here, not at import. Parsing it at module level meant importing this file
+    # from a test runner picked up the runner's own arguments as the site URL, every request
+    # then failed URL construction, and the retry backoff slept for real -- minutes per test.
+    ap = argparse.ArgumentParser(description="Check the deployed site.")
+    ap.add_argument("base", nargs="?", default=DEFAULT_BASE)
+    ap.add_argument("--build", help="the build that must be live: the commit in CI")
+    ap.add_argument("--wait", type=int, default=0,
+                    help="keep retrying for this many seconds while a new version takes over")
+    args = ap.parse_args(argv)
+    base = args.base.rstrip("/")
+
+    # During a switchover the host answers with a mix of old and new, and with the odd error.
+    # Only the final round is reported, so a site that settles is not called broken.
+    deadline = time.monotonic() + args.wait
+    while True:
+        for found in (errors, warnings, notes):
+            found.clear()
+        check_site(base, args.build)
+        if not errors or time.monotonic() >= deadline:
+            break
+        print(f"waiting: {errors[0]}", flush=True)
+        time.sleep(15)
 
     for n in notes:
         print(f"ok:      {n}")
